@@ -1,4 +1,11 @@
-export type StoreRoute = 'home' | 'products' | 'about' | 'journal' | 'reviews' | 'cart';
+export type StoreRoute =
+  | 'home'
+  | 'products'
+  | 'about'
+  | 'journal'
+  | 'reviews'
+  | 'cart'
+  | 'hepatox-a';
 export type AdminRoute =
   | 'dashboard'
   // CATALOG
@@ -49,7 +56,7 @@ export type ProductCategory =
   | 'Daily Vitality'
   | 'Energy & Stamina'
   | 'Cellular Health'
-  | 'Adaptogens'
+  | 'Botanicals'
   | 'Multivitamins';
 
 export interface Product {

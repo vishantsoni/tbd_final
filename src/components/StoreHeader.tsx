@@ -5,6 +5,7 @@ import { TbdLogo } from './TbdLogo';
 import type { StoreRoute } from '../types';
 
 const NAV_ITEMS: Array<{ label: string; route?: StoreRoute; isAdmin?: boolean }> = [
+  { label: 'Home', route: 'home' },
   { label: 'Products', route: 'products' },
   { label: 'About', route: 'about' },
   { label: 'Journal & Blog', route: 'journal' },
@@ -111,20 +112,6 @@ export const StoreHeader: React.FC = () => {
                 </button>
               </div>
               <nav className="mt-5 flex flex-col gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setStoreRoute('home');
-                  }}
-                  className={`text-left px-3 py-3 rounded-lg text-[15px] font-medium transition-colors ${
-                    storeRoute === 'home'
-                      ? 'bg-[#E9F6FD] text-[#075CA8] font-semibold'
-                      : 'text-[#061B3A] hover:bg-[#F5F7FA]'
-                  }`}
-                >
-                  Home
-                </button>
                 {NAV_ITEMS.map((item) => {
                   const active = !item.isAdmin && storeRoute === item.route;
                   return (

@@ -11,6 +11,9 @@ interface HeroProductCarouselProps {
   images: HeroProductImage[];
   overlayTitle: string;
   overlayPrice: React.ReactNode;
+  onSlideChange?: (index: number, image: HeroProductImage) => void;
+  onSlideClick?: (index: number, image: HeroProductImage) => void;
+  slideCtaLabel?: string;
 }
 
 /**
@@ -22,12 +25,16 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
   images,
   overlayTitle,
   overlayPrice,
+  onSlideChange,
+  onSlideClick,
+  slideCtaLabel,
 }) => {
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [dragOffset, setDragOffset] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const movedDuringTouchRef = useRef<boolean>(false);
   const touchRef = useRef<{
     active: boolean;
     startX: number;
@@ -50,6 +57,12 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
     setCurrentIndex((prev) => Math.max(0, Math.min(prev, total - 1)));
   }, [total]);
 
+  useEffect(() => {
+    if (onSlideChange && images[safeIndex]) {
+      onSlideChange(safeIndex, images[safeIndex]);
+    }
+  }, [safeIndex, images, onSlideChange]);
+
   const goPrev = useCallback(() => {
     setCurrentIndex((prev) => {
       const clamped = Math.max(0, Math.min(prev, total - 1));
@@ -67,6 +80,7 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length !== 1) return;
     const touch = e.touches[0];
+    movedDuringTouchRef.current = false;
     touchRef.current = {
       active: true,
       startX: touch.clientX,
@@ -83,6 +97,10 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
     const dx = touch.clientX - state.startX;
     const dy = touch.clientY - state.startY;
     state.lastX = touch.clientX;
+
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+      movedDuringTouchRef.current = true;
+    }
 
     if (state.axisLock === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
       state.axisLock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
@@ -127,12 +145,20 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
     }
   };
 
+  const handleSlideActivate = (idx: number, item: HeroProductImage) => {
+    if (movedDuringTouchRef.current) {
+      movedDuringTouchRef.current = false;
+      return;
+    }
+    onSlideClick?.(idx, item);
+  };
+
   return (
     <div
       ref={frameRef}
       role="region"
       aria-roledescription="carousel"
-      aria-label="COREAA Daily Vitality product images"
+      aria-label="TBD Wellness featured product carousel"
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onTouchStart={handleTouchStart}
@@ -153,7 +179,15 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
         }}
       >
         {images.map((item, idx) => (
-          <div key={`${item.src}-${idx}`} className="w-full h-full shrink-0">
+          <div
+            key={`${item.src}-${idx}`}
+            onClick={() => handleSlideActivate(idx, item)}
+            role={onSlideClick ? 'button' : undefined}
+            aria-label={onSlideClick ? `Open details for ${item.alt}` : undefined}
+            className={`relative w-full h-full shrink-0 ${
+              onSlideClick ? 'cursor-pointer' : ''
+            }`}
+          >
             <ResilientImage
               src={item.src}
               alt={item.alt}
@@ -166,8 +200,11 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
       {/* Previous & Next Navigation Arrows */}
       <button
         type="button"
-        onClick={goPrev}
-        aria-label="Previous product image"
+        onClick={(e) => {
+          e.stopPropagation();
+          goPrev();
+        }}
+        aria-label="Previous product slide"
         className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#03132D]/75 hover:bg-[#075CA8] text-white border border-white/20 backdrop-blur-sm shadow-lg flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16B5E6]"
       >
         <ChevronLeft className="w-5 h-5" />
@@ -175,12 +212,32 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
 
       <button
         type="button"
-        onClick={goNext}
-        aria-label="Next product image"
+        onClick={(e) => {
+          e.stopPropagation();
+          goNext();
+        }}
+        aria-label="Next product slide"
         className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#03132D]/75 hover:bg-[#075CA8] text-white border border-white/20 backdrop-blur-sm shadow-lg flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16B5E6]"
       >
         <ChevronRight className="w-5 h-5" />
       </button>
+
+      {/* Optional Click Action Cue for Interactive Product Slides */}
+      {slideCtaLabel && onSlideClick && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (images[safeIndex]) {
+              onSlideClick(safeIndex, images[safeIndex]);
+            }
+          }}
+          className="absolute top-4 right-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#03132D]/80 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-[#075CA8] cursor-pointer"
+        >
+          <span>{slideCtaLabel}</span>
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      )}
 
       {/* Fixed Bottom Scrim */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#03132D]/90 via-[#03132D]/35 to-transparent z-10" />
@@ -188,7 +245,7 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
       {/* Pagination Dots */}
       <div
         role="group"
-        aria-label="Product image pagination"
+        aria-label="Product slide pagination"
         className="absolute bottom-16 sm:bottom-12 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5"
       >
         {images.map((_, idx) => {
@@ -197,8 +254,11 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
             <button
               key={idx}
               type="button"
-              onClick={() => setCurrentIndex(idx)}
-              aria-label={`View product image ${idx + 1} of ${total}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentIndex(idx);
+              }}
+              aria-label={`View product slide ${idx + 1} of ${total}`}
               aria-current={isActive ? 'true' : undefined}
               className="py-1.5 px-0.5 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16B5E6] rounded-full"
             >
@@ -213,7 +273,7 @@ const HeroProductCarousel: React.FC<HeroProductCarouselProps> = ({
       </div>
 
       {/* Fixed Product Name & Price Overlay */}
-      <div className="absolute bottom-4 left-4 right-4 sm:left-5 sm:right-5 z-20 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] sm:text-xs text-[#E9F6FD]/95 font-mono">
+      <div className="pointer-events-none absolute bottom-4 left-4 right-4 sm:left-5 sm:right-5 z-20 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] sm:text-xs text-[#E9F6FD]/95 font-mono">
         <span className="min-w-0">{overlayTitle}</span>
         <span className="shrink-0">{overlayPrice}</span>
       </div>
@@ -226,6 +286,9 @@ interface HeroProductMediaPanelProps {
   fallbackImage?: HeroMediaInput | string | null;
   overlayTitle: string;
   overlayPrice: React.ReactNode;
+  onSlideChange?: (index: number, image: HeroProductImage) => void;
+  onSlideClick?: (index: number, image: HeroProductImage) => void;
+  slideCtaLabel?: string;
 }
 
 export const HeroProductMediaPanel: React.FC<HeroProductMediaPanelProps> = ({
@@ -233,6 +296,9 @@ export const HeroProductMediaPanel: React.FC<HeroProductMediaPanelProps> = ({
   fallbackImage,
   overlayTitle,
   overlayPrice,
+  onSlideChange,
+  onSlideClick,
+  slideCtaLabel,
 }) => {
   const validImages = getValidHeroImages(images);
 
@@ -243,6 +309,9 @@ export const HeroProductMediaPanel: React.FC<HeroProductMediaPanelProps> = ({
         images={validImages}
         overlayTitle={overlayTitle}
         overlayPrice={overlayPrice}
+        onSlideChange={onSlideChange}
+        onSlideClick={onSlideClick}
+        slideCtaLabel={slideCtaLabel}
       />
     );
   }

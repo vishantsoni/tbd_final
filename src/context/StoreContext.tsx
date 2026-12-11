@@ -96,6 +96,20 @@ function hydrateProductMedia(list: Product[]): Product[] {
         gallery: [STUDIO_MEDIA.coreaaBoxPrimary, STUDIO_MEDIA.heroDualShowcase, STUDIO_MEDIA.coreaaBoxBack],
       };
     }
+    if (p.id === 'hepatox-a-liver-support') {
+      return {
+        ...p,
+        image:
+          p.image === '/assets/aistudio/hepatox_a_clean_packshot.webp' || !p.image
+            ? STUDIO_MEDIA.hepatoxCleanPackshot
+            : p.image,
+        gallery: [
+          STUDIO_MEDIA.hepatoxCleanPackshot,
+          STUDIO_MEDIA.hepatoxHeroStudio,
+          STUDIO_MEDIA.hepatoxBackLabel,
+        ],
+      };
+    }
     if (p.id === 'mens-favor-stamina' && p.image === '/images/ing-panax-ginseng.png') {
       return { ...p, image: STUDIO_MEDIA.mensFavor };
     }
@@ -113,7 +127,15 @@ function getInitialStoreRoute(): StoreRoute {
   if (typeof window === 'undefined') return 'home';
   const params = new URLSearchParams(window.location.search);
   const view = params.get('view');
-  const valid: StoreRoute[] = ['home', 'products', 'about', 'journal', 'reviews', 'cart'];
+  const valid: StoreRoute[] = [
+    'home',
+    'products',
+    'about',
+    'journal',
+    'reviews',
+    'cart',
+    'hepatox-a',
+  ];
   if (view && valid.includes(view as StoreRoute)) {
     return view as StoreRoute;
   }

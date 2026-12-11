@@ -40,6 +40,7 @@ export function mountApiRoutes(app) {
       const staticUrls = [
         { loc: `${baseUrl}/`, changefreq: 'daily', priority: '1.0' },
         { loc: `${baseUrl}/?view=products`, changefreq: 'weekly', priority: '0.9' },
+        { loc: `${baseUrl}/?view=hepatox-a`, changefreq: 'weekly', priority: '0.95' },
         { loc: `${baseUrl}/?view=about`, changefreq: 'monthly', priority: '0.8' },
         { loc: `${baseUrl}/?view=journal`, changefreq: 'weekly', priority: '0.9' },
         { loc: `${baseUrl}/?view=reviews`, changefreq: 'weekly', priority: '0.8' },

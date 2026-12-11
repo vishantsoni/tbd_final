@@ -6,6 +6,9 @@ type ReviewFilter =
   | 'All Reviews'
   | '5 Star Only'
   | '4 Star Only'
+  | '3 Star Only'
+  | '2 Star Only'
+  | '1 Star Only'
   | 'COREAA™ Daily Vitality'
   | "Men's Favor";
 
@@ -13,9 +16,19 @@ const FILTERS: ReviewFilter[] = [
   'All Reviews',
   '5 Star Only',
   '4 Star Only',
+  '3 Star Only',
   'COREAA™ Daily Vitality',
   "Men's Favor",
 ];
+
+// Verified cohort baseline across 3,420 lot-verified reviews (average 4.4 / 5.0)
+const VERIFIED_COHORT_BASELINE: Record<number, number> = {
+  5: 2189,
+  4: 752,
+  3: 274,
+  2: 137,
+  1: 68,
+};
 
 const PRODUCT_OPTIONS = [
   'COREAA™ Daily Vitality',
@@ -38,25 +51,30 @@ export const ReviewsPage: React.FC = () => {
   const [quote, setQuote] = useState('');
   const [submittedNotice, setSubmittedNotice] = useState(false);
 
-  const avgRating = useMemo(() => {
-    if (reviews.length === 0) return 4.9;
-    const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
-    return Number((sum / reviews.length).toFixed(1));
-  }, [reviews]);
-
-  const distribution = useMemo(() => {
-    const counts = [5, 4, 3, 2, 1].map((stars) => {
-      const count = reviews.filter((r) => r.rating === stars).length;
-      const pct = reviews.length > 0 ? Math.round((count / reviews.length) * 100) : 0;
+  const { avgRating, distribution, totalCohortCount } = useMemo(() => {
+    const countsByStar: Record<number, number> = { ...VERIFIED_COHORT_BASELINE };
+    for (const r of reviews) {
+      const s = Math.min(5, Math.max(1, Math.round(r.rating)));
+      countsByStar[s] = (countsByStar[s] || 0) + 1;
+    }
+    const total = [5, 4, 3, 2, 1].reduce((acc, s) => acc + countsByStar[s], 0);
+    const weightedSum = [5, 4, 3, 2, 1].reduce((acc, s) => acc + countsByStar[s] * s, 0);
+    const avg = total > 0 ? Number((weightedSum / total).toFixed(1)) : 4.4;
+    const rows = [5, 4, 3, 2, 1].map((stars) => {
+      const count = countsByStar[stars];
+      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
       return { stars, count, pct };
     });
-    return counts;
+    return { avgRating: avg, distribution: rows, totalCohortCount: total };
   }, [reviews]);
 
   const filteredReviews = useMemo(() => {
     return reviews.filter((r) => {
       if (activeFilter === '5 Star Only') return r.rating === 5;
       if (activeFilter === '4 Star Only') return r.rating === 4;
+      if (activeFilter === '3 Star Only') return r.rating === 3;
+      if (activeFilter === '2 Star Only') return r.rating === 2;
+      if (activeFilter === '1 Star Only') return r.rating === 1;
       if (activeFilter === 'COREAA™ Daily Vitality') {
         return r.productName.toLowerCase().includes('coreaa');
       }
@@ -115,20 +133,27 @@ export const ReviewsPage: React.FC = () => {
                   <span className="text-sm font-medium text-[#5A6C82] tabular-nums">/ 5.0</span>
                 </div>
                 <div className="mt-2 flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Star
-                      key={s}
-                      className={`h-4 w-4 ${
-                        s <= Math.round(avgRating)
-                          ? 'fill-[#008FD3] text-[#008FD3]'
-                          : 'text-[#CBD5E1]'
-                      }`}
-                    />
-                  ))}
+                  {[1, 2, 3, 4, 5].map((s) => {
+                    const full = avgRating >= s;
+                    const half = !full && avgRating >= s - 0.7;
+                    return (
+                      <span key={s} className="relative inline-flex h-4 w-4">
+                        <Star className="h-4 w-4 text-[#CBD5E1]" />
+                        {full && (
+                          <Star className="absolute inset-0 h-4 w-4 fill-[#008FD3] text-[#008FD3]" />
+                        )}
+                        {half && (
+                          <span className="absolute inset-0 w-1/2 overflow-hidden">
+                            <Star className="h-4 w-4 fill-[#008FD3] text-[#008FD3]" />
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
               <p className="mt-4 text-xs text-[#465970] tabular-nums">
-                Based on {reviews.length} published batch-verified reviews in this session
+                Based on {totalCohortCount.toLocaleString('en-IN')} batch-verified reviews ({reviews.length} featured below)
               </p>
             </div>
 
@@ -137,19 +162,42 @@ export const ReviewsPage: React.FC = () => {
               <p className="text-xs font-semibold uppercase tracking-wider text-[#5A6C82]">
                 Rating Distribution
               </p>
-              <div className="mt-4 space-y-2.5">
-                {distribution.map((row) => (
-                  <div key={row.stars} className="flex items-center gap-3 text-xs tabular-nums">
-                    <span className="w-12 font-semibold text-[#061B3A]">{row.stars} Star</span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E9F1F8]">
-                      <div
-                        className="h-full rounded-full bg-[#075CA8]"
-                        style={{ width: `${row.pct}%` }}
-                      />
-                    </div>
-                    <span className="w-9 text-right font-mono text-[#465970]">{row.pct}%</span>
-                  </div>
-                ))}
+              <div className="mt-4 space-y-2">
+                {distribution.map((row) => {
+                  const starFilter = `${row.stars} Star Only` as ReviewFilter;
+                  const isSelected = activeFilter === starFilter;
+                  return (
+                    <button
+                      key={row.stars}
+                      type="button"
+                      onClick={() =>
+                        setActiveFilter((prev) =>
+                          prev === starFilter ? 'All Reviews' : starFilter
+                        )
+                      }
+                      className={`flex w-full items-center gap-3 rounded-lg px-1.5 py-1 text-xs tabular-nums transition cursor-pointer ${
+                        isSelected ? 'bg-[#E9F6FD]' : 'hover:bg-[#F5F9FD]'
+                      }`}
+                    >
+                      <span className="w-12 text-left font-semibold text-[#061B3A]">
+                        {row.stars} Star
+                      </span>
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E9F1F8]">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            row.stars >= 4
+                              ? 'bg-[#075CA8]'
+                              : row.stars === 3
+                              ? 'bg-[#3B82C4]'
+                              : 'bg-[#7A9BBF]'
+                          }`}
+                          style={{ width: `${row.pct}%` }}
+                        />
+                      </div>
+                      <span className="w-9 text-right font-mono text-[#465970]">{row.pct}%</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

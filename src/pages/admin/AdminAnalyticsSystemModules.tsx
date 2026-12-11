@@ -158,7 +158,7 @@ export const AdminProductReportView: React.FC = () => {
                   </td>
                   <td className="px-5 py-3.5 font-mono tabular-nums">{Number(p.stock || 0)}</td>
                   <td className="px-5 py-3.5 font-mono font-semibold text-amber-600">
-                    {Number(p.rating || 4.9).toFixed(1)} ★
+                    {Number(p.rating || 4.4).toFixed(1)} ★
                   </td>
                 </tr>
               );

@@ -15,6 +15,41 @@ function parseJsonSafe(val, fallback) {
   }
 }
 
+function computeDosageNote({ salePrice, regularPrice, packSize, fallback = '' }) {
+  const effectivePrice =
+    Number(salePrice) > 0
+      ? Number(salePrice)
+      : Number(regularPrice) > 0
+        ? Number(regularPrice)
+        : 0;
+  const pack = String(packSize || '');
+  let doseCount = 0;
+  const multiMatch = pack.match(/(\d+)\s*[×xX*]\s*(\d+)/);
+  if (multiMatch) {
+    doseCount = Number(multiMatch[1]) * Number(multiMatch[2]);
+  } else {
+    const singleMatch = pack.match(
+      /(\d+)\s+(?:coated\s+|film[- ]coated\s+|vegetarian\s+|vegan\s+|delayed[- ]release\s+|lipid\s+)?(tablets?|tabs?|capsules?|caps?|softgels?|servings?|doses?|sachets?|gummies?|strips?)/i
+    );
+    if (singleMatch) {
+      doseCount = Number(singleMatch[1]);
+    }
+  }
+  if (effectivePrice > 0 && doseCount > 0) {
+    const perDose = effectivePrice / doseCount;
+    const lowerPack = pack.toLowerCase();
+    const unit = lowerPack.includes('capsule')
+      ? 'capsule'
+      : lowerPack.includes('softgel')
+        ? 'softgel'
+        : lowerPack.includes('serving')
+          ? 'serving'
+          : 'dose';
+    return `₹${perDose.toFixed(2)} / ${unit}`;
+  }
+  return fallback;
+}
+
 function mapProductRow(r) {
   const created = r.created_at
     ? new Date(r.created_at).toLocaleDateString('en-IN', {
@@ -45,7 +80,12 @@ function mapProductRow(r) {
     image: r.image_url,
     gallery: parseJsonSafe(r.gallery_json, [r.image_url]),
     packSize: r.pack_size,
-    dosageNote: r.dosage_note || '',
+    dosageNote: computeDosageNote({
+      salePrice: Number(r.sale_price),
+      regularPrice: Number(r.regular_price),
+      packSize: r.pack_size,
+      fallback: r.dosage_note || '',
+    }),
     keyActives: parseJsonSafe(r.key_actives_json, []),
     biomarkers: parseJsonSafe(r.biomarkers_json, []),
     clinicalCertified: Boolean(r.clinical_certified),
@@ -137,7 +177,12 @@ router.put('/products/:id', requireAdminAuth, async (req, res) => {
         p.image ?? cur.image_url,
         p.gallery ? JSON.stringify(p.gallery) : typeof cur.gallery_json === 'string' ? cur.gallery_json : JSON.stringify(cur.gallery_json || []),
         p.packSize ?? cur.pack_size,
-        p.dosageNote ?? cur.dosage_note,
+        computeDosageNote({
+          salePrice: p.salePrice != null ? Number(p.salePrice) : Number(cur.sale_price),
+          regularPrice: p.regularPrice != null ? Number(p.regularPrice) : Number(cur.regular_price),
+          packSize: p.packSize ?? cur.pack_size,
+          fallback: p.dosageNote ?? cur.dosage_note,
+        }),
         p.keyActives ? JSON.stringify(p.keyActives) : typeof cur.key_actives_json === 'string' ? cur.key_actives_json : JSON.stringify(cur.key_actives_json || []),
         p.biomarkers ? JSON.stringify(p.biomarkers) : typeof cur.biomarkers_json === 'string' ? cur.biomarkers_json : JSON.stringify(cur.biomarkers_json || []),
         p.clinicalCertified !== undefined ? (p.clinicalCertified ? 1 : 0) : cur.clinical_certified,
@@ -201,7 +246,12 @@ router.post('/products', requireAdminAuth, async (req, res) => {
         p.image || '/images/coreaa-box-1.png',
         JSON.stringify(p.gallery || [p.image || '/images/coreaa-box-1.png']),
         p.packSize || '1 × 10 Coated Tablets',
-        p.dosageNote || '',
+        computeDosageNote({
+          salePrice: Number(p.salePrice || 0),
+          regularPrice: Number(p.regularPrice || 0),
+          packSize: p.packSize || '1 × 10 Coated Tablets',
+          fallback: p.dosageNote || '',
+        }),
         JSON.stringify(p.keyActives || []),
         JSON.stringify(p.biomarkers || []),
         p.clinicalCertified === false ? 0 : 1,

@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS products (
   stock INT NOT NULL DEFAULT 0,
   low_stock_threshold INT NOT NULL DEFAULT 20,
   status ENUM('Published', 'Draft') NOT NULL DEFAULT 'Published',
-  rating DECIMAL(3,2) NOT NULL DEFAULT 4.90,
+  rating DECIMAL(3,2) NOT NULL DEFAULT 4.40,
   review_count INT NOT NULL DEFAULT 0,
   image_url VARCHAR(500) NOT NULL,
   gallery_json JSON NULL,
@@ -435,7 +435,7 @@ INSERT IGNORE INTO categories (id, name, slug, description, sort_order) VALUES
 (1, 'Daily Vitality', 'daily-vitality', 'All-in-one foundational daily nutraceuticals and biometric wellness systems.', 1),
 (2, 'Energy & Stamina', 'energy-stamina', 'Bio-fermented stamina and endurance formulations.', 2),
 (3, 'Cellular Health', 'cellular-health', 'Longevity co-factors and mitochondrial NAD+ support.', 3),
-(4, 'Adaptogens', 'adaptogens', 'Standardized root extracts for cortisol equilibrium and stress resilience.', 4),
+(4, 'Botanicals', 'botanicals', 'Standardized root extracts for cortisol equilibrium and stress resilience.', 4),
 (5, 'Multivitamins', 'multivitamins', 'Lipid-suspended methylated vitamins and chelated trace minerals.', 5);
 
 INSERT IGNORE INTO products (
@@ -447,25 +447,38 @@ INSERT IGNORE INTO products (
 (
   'coreaa-daily-vitality', 'TBD-CR-001', 1,
   'COREAA™ Daily Vitality', 'Advance Balanced Wellness Formula', 'coreaa-daily-vitality',
-  'Comprehensive multivitamin, adaptogen, and amino acid strip featuring L-Arginine, Panax Ginseng, Ashwagandha, and marine Astaxanthin.',
-  'COREAA™ Daily Vitality is engineered as an all-in-one daily nutraceutical protocol for active adults, professionals, and athletes seeking steady cellular energy without stimulant crashes. Each Aluminium Foil Strip seals 10 reddish-brown film-coated tablets containing 11 synergistic compounds—combining nitric-oxide amino precursors, adaptogenic roots, lipid-soluble antioxidants, and 95% Piperine for measurable bio-absorption.',
-  599.00, 499.00, 185.00, 499.00, 142, 25, 'Published', 4.90, 3420,
+  'Comprehensive multivitamin, botanical, and amino acid strip featuring L-Arginine, Panax Ginseng, Ashwagandha, and marine Astaxanthin.',
+  'COREAA™ Daily Vitality is engineered as an all-in-one daily nutraceutical protocol for active adults, professionals, and athletes seeking steady cellular energy without stimulant crashes. Each Aluminium Foil Strip seals 10 reddish-brown film-coated tablets containing 11 synergistic compounds—combining nitric-oxide amino precursors, standardized botanical roots, lipid-soluble antioxidants, and 95% Piperine for measurable bio-absorption.',
+  320.00, 270.00, 185.00, 270.00, 142, 25, 'Published', 4.40, 3420,
   '/images/coreaa-box-1.png',
   JSON_ARRAY('/images/coreaa-box-1.png', '/images/coreaa-box-back.png', '/images/coreaa-box-2.png'),
-  '1 × 10 Coated Tablets', '₹49.90 / dose',
+  '1 × 10 Coated Tablets', '₹27.00 / dose',
   JSON_ARRAY('L-Arginine 100mg', 'Panax Ginseng 100mg', 'Ashwagandha 200mg', 'Astaxanthin 8mg'),
   JSON_ARRAY('Nitric Oxide', 'Cortisol Control', 'Cellular NAD+'),
   1, 'Flagship Bestseller'
+),
+(
+  'hepatox-a-liver-support', 'TBD-HP-002', 4,
+  'HEPATOX-A Liver Health Support', 'Advanced Herbal & Nutrient Formula', 'hepatox-a',
+  'Targeted 12-compound liver health and detoxification strip combining Milk Thistle 80%, N-Acetyl L-Cysteine (NAC), Curcumin 95%, Choline, and hepatic botanicals.',
+  'HEPATOX-A Liver Health Support is an advanced herbal and nutrient formula crafted for comprehensive hepatic detoxification, fatty liver management, digestive metabolism, and cellular antioxidant defense. Each Aluminium Foil Strip contains 10 coated tablets uniting standardized Milk Thistle (150mg), NAC (100mg), Curcumin 95% (50mg), Choline, L-Taurine, L-Methionine, Makoi, Dandelion, Punarnava, Kalmegh, 95% Piperine, and 100% RDA Vitamin B12.',
+  340.00, 290.00, 175.00, 290.00, 160, 25, 'Published', 4.40, 410,
+  '/assets/aistudio/hepatox_a_clean_packshot.webp',
+  JSON_ARRAY('/assets/aistudio/hepatox_a_clean_packshot.webp', '/assets/aistudio/hepatox_a_hero_studio.webp', '/assets/aistudio/hepatox_a_back_label.webp'),
+  '1 × 10 Coated Tablets', '₹29.00 / dose',
+  JSON_ARRAY('Milk Thistle 80% 150mg', 'N-Acetyl L-Cysteine 100mg', 'Curcumin 95% 50mg', 'Choline 50mg'),
+  JSON_ARRAY('Liver Detoxification', 'Fatty Liver Support', 'Digestive Metabolism'),
+  1, 'New Launch'
 ),
 (
   'mens-favor-stamina', 'TBD-MF-013', 2,
   'Men''s Favor Daily Stamina Complex', 'Bio-Fermented Endocrine & Cellular Fuel', 'mens-favor-daily-stamina',
   'Advanced bio-fermentation daily complex formulated for physical stamina, endocrine equilibrium, and sustained mitochondrial output.',
   'Formulated under cGMP protocols, Men''s Favor combines standardized Peruvian Maca root extract, chelated Zinc Picolinate, and targeted botanical precursors to support free vitality markers, endurance training recovery, and restorative stress response.',
-  2499.00, 1499.00, 520.00, 1274.00, 86, 25, 'Published', 4.80, 890,
+  2499.00, 1499.00, 520.00, 1274.00, 86, 25, 'Published', 4.40, 890,
   '/images/ing-panax-ginseng.png',
   JSON_ARRAY('/images/ing-panax-ginseng.png', '/images/ing-ashwagandha.png'),
-  '60 Vegetarian Capsules', '₹49.96 / serving',
+  '60 Vegetarian Capsules', '₹24.98 / capsule',
   JSON_ARRAY('Maca Root Extract', 'Zinc Picolinate', 'Standardized Ginseng', 'Piperine 95%'),
   JSON_ARRAY('Free Testosterone', 'Nitric Oxide'),
   1, 'Bio-Fermented'
@@ -475,10 +488,10 @@ INSERT IGNORE INTO products (
   'TBD Cellular NAD+ & Resveratrol', 'Micronized Longevity Co-Factor', 'cellular-nad-resveratrol',
   '99.8% pure micronized Trans-Resveratrol and bioavailable cellular NAD+ precursors engineered to activate SIRT1 longevity pathways.',
   'Designed for longevity-focused protocols, TBD Cellular NAD+ & Resveratrol pairs pharmaceutical-grade nicotinamide precursors with 250mg micronized Trans-Resveratrol and BioPerine to sustain intracellular ATP synthesis and DNA repair resilience.',
-  3499.00, 2999.00, 1120.00, 2549.00, 64, 20, 'Published', 4.90, 1150,
+  3499.00, 2999.00, 1120.00, 2549.00, 64, 20, 'Published', 4.40, 1150,
   '/images/ing-astaxanthin.png',
   JSON_ARRAY('/images/ing-astaxanthin.png', '/images/ing-l-arginine.png'),
-  '60 Delayed-Release Capsules', '₹99.96 / serving',
+  '60 Delayed-Release Capsules', '₹49.98 / capsule',
   JSON_ARRAY('99.8% Pure NMN', 'Trans-Resveratrol 250mg', 'Piperine Enhancer'),
   JSON_ARRAY('Cellular NAD+', 'Cortisol Control'),
   1, 'Mitochondrial'
@@ -488,7 +501,7 @@ INSERT IGNORE INTO products (
   'TBD Health & Vitality Smart Tracker', 'Continuous HRV & Sleep Architecture Hardware', 'tbd-smart-vitality-tracker',
   'Grade-5 brushed titanium biometric sensor with 7-day battery runtime, continuous HRV spectrum tracking, and 50m waterproofing.',
   'Close the feedback loop on your supplementation regimen. The TBD Health & Vitality Smart Tracker measures resting heart rate variability, deep-stage sleep recovery, and circadian readiness with dual-wavelength optical plethysmography.',
-  6499.00, 4999.00, 2350.00, NULL, 18, 25, 'Published', 4.70, 420,
+  6499.00, 4999.00, 2350.00, NULL, 18, 25, 'Published', 4.40, 420,
   '/images/hero-studio-bg.png',
   JSON_ARRAY('/images/hero-studio-bg.png'),
   'Titanium Sensor + Dock', '7-day battery',
@@ -498,10 +511,10 @@ INSERT IGNORE INTO products (
 ),
 (
   'ashwagandha-ksm66', 'TBD-AS-009', 4,
-  'TBD Ashwagandha Root Extract', '500mg KSM-66 Standardized Adaptogen', 'tbd-ashwagandha-root-extract',
+  'TBD Ashwagandha Root Extract', '500mg KSM-66 Standardized Root Extract', 'tbd-ashwagandha-root-extract',
   'Full-spectrum root-only Withania Somnifera extract standardized to 5% withanolides for calm daytime clarity and stress resilience.',
   'Extracted using a clean green-chemistry aqueous process without chemical solvents, our KSM-66 Ashwagandha supports balanced diurnal cortisol curves, physical strength output, and restful evening recovery.',
-  1299.00, 999.00, 310.00, 849.00, 210, 30, 'Published', 4.90, 640,
+  1299.00, 999.00, 310.00, 849.00, 210, 30, 'Published', 4.40, 640,
   '/images/ing-ashwagandha.png',
   JSON_ARRAY('/images/ing-ashwagandha.png', '/images/ing-l-theanine.png'),
   '60 Vegan Capsules', '₹16.65 / capsule',
@@ -514,7 +527,7 @@ INSERT IGNORE INTO products (
   'TBD Multivitamin Softgels', 'Cold-Pressed Omega + Bioactive B-Complex & D3', 'tbd-multivitamin-softgels',
   'Lipid-suspended methylated vitamins D3, K2 (MK-7), active B-complex, and chelated trace minerals for complete daily coverage.',
   'Formulated in cold-pressed softgels to preserve fat-soluble stability, TBD Multivitamin bridges foundational dietary gaps with methylated folate, B12, Vitamin D3 + K2, and highly bioavailable Selenium and Zinc.',
-  2199.00, 1799.00, 680.00, 1529.00, 14, 25, 'Published', 4.80, 515,
+  2199.00, 1799.00, 680.00, 1529.00, 14, 25, 'Published', 4.40, 515,
   '/images/ing-multivitamins.png',
   JSON_ARRAY('/images/ing-multivitamins.png', '/images/ing-multiminerals.png'),
   '60 Lipid Softgels', '₹29.98 / softgel',
@@ -608,7 +621,7 @@ INSERT IGNORE INTO ingredients (id, name, dosage, category, image_url, benefit_1
 ('l-citrulline', 'L-Citrulline', '100 mg', 'Amino Acids', '/images/ing-l-citrulline.png', 'Sustains nitric oxide (NO) synthesis', 'Supports blood flow & endurance output', 'Bypasses hepatic first-pass metabolism for steady plasma arginine elevation.', 2),
 ('l-theanine', 'L-Theanine', '100 mg', 'Amino Acids', '/images/ing-l-theanine.png', 'Promotes alpha-wave mental calmness', 'Supports composed focus without sedation', 'Derived from Camellia sinensis green tea polyphenols.', 3),
 ('taurine', 'Taurine', '100 mg', 'Amino Acids', '/images/ing-taurine.png', 'Supports cardiovascular osmoregulation', 'Helps maintain cellular hydration & endurance', 'Conditionally essential sulfonic amino acid concentrated in cardiac tissue.', 4),
-('panax-ginseng', 'Panax Ginseng', '100 mg', 'Botanicals', '/images/ing-panax-ginseng.png', 'Natural vitality & stamina adaptogen', 'Helps counter mental and physical fatigue', 'Standardized ginsenoside root extract assayed via HPLC.', 5),
+('panax-ginseng', 'Panax Ginseng', '100 mg', 'Botanicals', '/images/ing-panax-ginseng.png', 'Natural vitality & stamina botanical', 'Helps counter mental and physical fatigue', 'Standardized ginsenoside root extract assayed via HPLC.', 5),
 ('ashwagandha', 'Ashwagandha', '200 mg', 'Botanicals', '/images/ing-ashwagandha.png', 'Modulates everyday stress response', 'Supports strength, stamina & equilibrium', 'Withania Somnifera root extract standardized for active withanolides.', 6),
 ('lycopene', 'Lycopene', '10 mg', 'Antioxidants', '/images/ing-lycopene.png', 'Potent carotenoid free-radical defense', 'Supports cardiovascular & cellular health', 'Lipid-soluble natural vine carotenoid stabilized against oxidation.', 7),
 ('astaxanthin', 'Astaxanthin', '8 mg', 'Antioxidants', '/images/ing-astaxanthin.png', 'Spans full phospholipid cell membrane', 'Defends skin, ocular & neural mitochondria', 'Derived from Haematococcus pluvialis microalgae.', 8),
@@ -617,17 +630,20 @@ INSERT IGNORE INTO ingredients (id, name, dosage, category, image_url, benefit_1
 ('piperine', 'Piperine 95%', '3 mg', 'Micros & Bio-Enhancer', '/images/ing-piperine.png', 'Enhances nutrient bio-absorption', 'Amplifies carotenoid & botanical uptake', 'Standardized black pepper alkaloid extract inhibiting premature glucuronidation.', 11);
 
 INSERT IGNORE INTO reviews_ratings (id, product_id, product_name, author, initials, location, role, rating, title, quote, batch_code, review_date_label, verified) VALUES
-('rev-1', 'coreaa-daily-vitality', 'COREAA™ Daily Vitality', 'Rahul Sharma', 'RS', 'Bengaluru, IN', 'Product Architect', 5, 'Steady clarity from 9 AM through evening training', 'Really smooth shopping experience and noticeable daily consistency. The ingredient transparency made it easy to evaluate dosages before ordering, and the amino-adaptogen profile replaced my afternoon espresso.', 'LOT-2025-CR9', 'February 2025', 1),
+('rev-1', 'coreaa-daily-vitality', 'COREAA™ Daily Vitality', 'Rahul Sharma', 'RS', 'Bengaluru, IN', 'Product Architect', 5, 'Steady clarity from 9 AM through evening training', 'Really smooth shopping experience and noticeable daily consistency. The ingredient transparency made it easy to evaluate dosages before ordering, and the amino-botanical profile replaced my afternoon espresso.', 'LOT-2025-CR9', 'February 2025', 1),
 ('rev-2', 'coreaa-daily-vitality', 'COREAA™ Daily Vitality', 'Priya Verma', 'PV', 'Mumbai, IN', 'Clinical Researcher', 5, 'Zero gastric discomfort and clean Aluminium Foil Strip format', 'I appreciate the clean formulation specs and compact Aluminium Foil Strip that travels easily in my work bag. Having Astaxanthin, L-Theanine, and Ashwagandha calibrated together simplifies my morning protocol.', 'LOT-2025-CR9', 'January 2025', 1),
 ('rev-3', 'mens-favor-stamina', 'Men''s Favor Daily Stamina Complex', 'Aman Gupta', 'AG', 'New Delhi, IN', 'Endurance Cyclist', 4, 'Clear labeling and measurable recovery consistency', 'The product details and clinical dosing notes are presented clearly without exaggerated hype. Recovery between long weekend rides improved steadily over my first four weeks.', 'LOT-2025-MF2', 'January 2025', 1),
-('rev-4', 'coreaa-daily-vitality', 'COREAA™ Daily Vitality', 'Neha Singh', 'NS', 'Hyderabad, IN', 'Operations Director', 5, 'Thoughtfully organized transparency in one place', 'Everything was nicely organized from ingredient verification to cold-chain delivery updates. Within three weeks my afternoon fatigue flattened out completely without any jittery edge.', 'LOT-2025-CR8', 'December 2024', 1);
+('rev-4', 'coreaa-daily-vitality', 'COREAA™ Daily Vitality', 'Neha Singh', 'NS', 'Hyderabad, IN', 'Operations Director', 5, 'Thoughtfully organized transparency in one place', 'Everything was nicely organized from ingredient verification to cold-chain delivery updates. Within three weeks my afternoon fatigue flattened out completely without any jittery edge.', 'LOT-2025-CR8', 'December 2024', 1),
+('rev-5', 'coreaa-daily-vitality', 'COREAA™ Daily Vitality', 'Vikram Deshmukh', 'VD', 'Pune, IN', 'Software Lead', 3, 'Solid formulation, though tablets are slightly large', 'The transparent milligram disclosure and aluminium foil strip packaging are genuinely reassuring. Energy feels steady after two weeks, though I wish the coated tablet size was slightly smaller to swallow.', 'LOT-2025-CR8', 'January 2025', 1),
+('rev-6', 'coreaa-daily-vitality', 'COREAA™ Daily Vitality', 'Karan Mehta', 'KM', 'Ahmedabad, IN', 'Consultant', 2, 'Expected faster results within the first strip', 'Label clarity and COA access are great, but over my first 10-tablet strip I noticed only mild changes in afternoon focus. Courier delivery to my pincode also took two days longer than estimated.', 'LOT-2025-CR7', 'December 2024', 1),
+('rev-7', 'coreaa-daily-vitality', 'COREAA™ Daily Vitality', 'Ritu Kapoor', 'RK', 'Jaipur, IN', 'Verified Buyer', 1, 'Outer carton arrived dented during transit', 'The inner aluminium foil strip was intact, but the outer carton was crushed during courier transit. Support responded quickly for a replacement, though transit packaging should be sturdier.', 'LOT-2025-CR7', 'November 2024', 1);
 
 INSERT IGNORE INTO homepage_banners (id, title, subtitle, cta_label, cta_target, image_url, sort_order, is_active) VALUES
-(1, 'Daily Vitality. Elevated.', 'Meet COREAA™ Daily Vitality—11 standardized compounds in one blister strip.', 'Shop COREAA Now', '#shop-protocol', '/images/coreaa-box-1.png', 1, 1);
+(1, 'Daily Vitality. Elevated.', 'Meet COREAA™ Daily Vitality—11 standardized compounds in one Aluminium Foil Strip.', 'Shop COREAA Now', '#shop-protocol', '/images/coreaa-box-1.png', 1, 1);
 
 INSERT IGNORE INTO how_it_works_steps (id, step_number, title, description, outcome_label) VALUES
 (1, 1, 'Amino Acid Complex', 'L-Arginine, L-Citrulline, Taurine, and L-Theanine promote clean microvascular circulation and calm focus.', 'Circulation & Tone'),
-(2, 2, 'Botanical Adaptogens', 'Standardized Panax Ginseng and Ashwagandha support steady stress equilibrium and sustained stamina.', 'Stress & Stamina'),
+(2, 2, 'Standardized Botanicals', 'Standardized Panax Ginseng and Ashwagandha support steady stress equilibrium and sustained stamina.', 'Stress & Stamina'),
 (3, 3, 'Antioxidant Shield', 'Marine Astaxanthin and vine Lycopene paired with 95% Piperine elevate cellular defense and bio-absorption.', 'Mitochondrial Defense'),
 (4, 4, 'Vitamins & Minerals', 'Complete multi-trace mineral and B-complex, C, D3, and K2 spectrum fueling daily metabolic enzymes.', 'Foundational Support');
 
@@ -696,10 +712,10 @@ INSERT IGNORE INTO blog_categories (id, name, slug, description, is_active) VALU
 (5, 'Healthy Habits', 'healthy-habits', 'Practical daily routines for sustained physical and cognitive output.', 1);
 
 INSERT IGNORE INTO homepage_sections (id, section_key, heading, subheading, body_json, sort_order, is_visible) VALUES
-(1, 'hero_vitality', 'Daily Vitality. Elevated.', 'Meet COREAA™ Daily Vitality—11 standardized compounds in one blister strip.', JSON_OBJECT('badge', 'Batch #CR-2025B', 'cta', 'Shop COREAA Now'), 1, 1),
-(2, 'four_pillars', 'Four Synergistic Pillars of Daily Vitality', 'Engineered to align circulation, adaptogenic resilience, mitochondrial protection, and daily micronutrient coverage.', JSON_OBJECT('pillars', 4), 2, 1),
+(1, 'hero_vitality', 'Daily Vitality. Elevated.', 'Meet COREAA™ Daily Vitality—11 standardized compounds in one Aluminium Foil Strip.', JSON_OBJECT('badge', 'Batch #CR-2025B', 'cta', 'Shop COREAA Now'), 1, 1),
+(2, 'four_pillars', 'Four Synergistic Pillars of Daily Vitality', 'Engineered to align circulation, stress resilience, mitochondrial protection, and daily micronutrient coverage.', JSON_OBJECT('pillars', 4), 2, 1),
 (3, 'ingredient_dossier', 'What''s Inside COREAA™?', 'Inspect all 11 studio-assayed compounds formulated inside every coated tablet.', JSON_OBJECT('count', 11), 3, 1),
-(4, 'verified_cohort', 'Wellness built on empirical transparency.', 'Real feedback from verified buyers and endurance athletes.', JSON_OBJECT('rating', 4.9), 4, 1);
+(4, 'verified_cohort', 'Wellness built on empirical transparency.', 'Real feedback from verified buyers and endurance athletes.', JSON_OBJECT('rating', 4.4), 4, 1);
 
 INSERT IGNORE INTO testimonials (id, author_name, author_role, quote, product_name, is_featured) VALUES
 (1, 'Rahul Sharma', 'Product Architect · Bengaluru', 'The ingredient transparency made it easy to evaluate dosages before ordering, and COREAA replaced my afternoon espresso.', 'COREAA™ Daily Vitality', 1),
@@ -748,7 +764,7 @@ INSERT IGNORE INTO journal_articles (
   'Building a Sustainable Kinetic Routine Without Cortisol Overload',
   'Fitness & Lifestyle', '5 min read', 'Arjun Malhotra', 'Performance Physiologist',
   'April 2025', NULL, '/images/ing-panax-ginseng.png',
-  'Structuring Zone 2 aerobic base work, resistance sessions, and adaptogenic recovery windows to build lasting stamina.',
+  'Structuring Zone 2 aerobic base work, resistance sessions, and structured recovery windows to build lasting stamina.',
   JSON_ARRAY(
     'Chronically elevated cortisol blunts muscular adaptation and disrupts deep sleep architecture.',
     'Anchor your weekly schedule with Zone 2 sessions, structured resistance blocks, and standardized Panax Ginseng and Ashwagandha.'

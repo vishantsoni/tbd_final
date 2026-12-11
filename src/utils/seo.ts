@@ -11,7 +11,7 @@ export interface SeoConfig {
 }
 
 const SITE_NAME = 'TBD Wellness';
-const DEFAULT_IMAGE = '/assets/aistudio/WhatsApp_Image_2026-11-28_at_7.31.45_PM_7bbe6ff6.jpeg';
+const DEFAULT_IMAGE = '/assets/aistudio/coreaa_11_compounds_hd.webp';
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   if (typeof document === 'undefined') return;
@@ -102,7 +102,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
       return {
         title: 'Clinical Formulations & Supplements | TBD Wellness',
         description:
-          'Browse lab-tested nutraceuticals including COREAA™ Daily Vitality, adaptogens, and cellular nutrition strips with full milligram transparency.',
+          'Browse lab-tested nutraceuticals including COREAA™ Daily Vitality, standardized botanicals, and cellular nutrition strips with full milligram transparency.',
         keywords:
           'TBD Wellness products, COREAA Daily Vitality, daily multivitamin India, L-Arginine Ashwagandha tablets, Aluminium Foil Strip supplement',
         canonicalPath: '/?view=products',
@@ -124,7 +124,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
         keywords:
           'About TBD Wellness, ISO 17025 nutraceutical testing, supplement batch COA, Aluminium Foil Strip tablets, clinical formulation',
         canonicalPath: '/?view=about',
-        image: '/assets/aistudio/WhatsApp_Image_2026-11-28_at_7.31.45_PM_7bbe6ff6.jpeg',
+        image: '/assets/aistudio/coreaa_11_compounds_hd.webp',
         type: 'website',
         jsonLd: {
           '@context': 'https://schema.org',
@@ -143,7 +143,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
         keywords:
           'TBD Wellness blog, nutrition journal, bioavailability science, Ashwagandha research, L-Citrulline Astaxanthin guide, wellness articles',
         canonicalPath: '/?view=journal',
-        image: '/assets/aistudio/WhatsApp_Image_2026-11-28_at_7.31.46_PM__1__c7c91796.jpeg',
+        image: '/assets/aistudio/coreaa_daily_strip_hd.webp',
         type: 'website',
         jsonLd: {
           '@context': 'https://schema.org',
@@ -176,6 +176,39 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
         canonicalPath: '/?view=cart',
         type: 'website',
       };
+    case 'hepatox-a':
+      return {
+        title: 'HEPATOX-A Liver Health Support (1 × 10 Tablets) | TBD Wellness',
+        description:
+          'Shop HEPATOX-A Liver Health Support by TBD Wellness at ₹290 (MRP ₹340)—12 herbal & nutrient compounds including Milk Thistle 80%, NAC, Curcumin 95%, and Choline in an Aluminium Foil Strip.',
+        keywords:
+          'HEPATOX-A, liver health support tablets, Milk Thistle NAC Curcumin, fatty liver supplement India, TBD Wellness HEPATOX-A',
+        canonicalPath: '/?view=hepatox-a',
+        image: '/assets/aistudio/hepatox_a_hero_studio.webp',
+        type: 'product',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: 'HEPATOX-A Liver Health Support (1 × 10 Coated Tablets)',
+          description:
+            'Advanced 12-compound herbal and nutrient liver health formula uniting Milk Thistle 80% (150mg), NAC (100mg), Curcumin 95%, Choline, L-Taurine, L-Methionine, Makoi, Dandelion, Punarnava, Kalmegh, Piperine 95%, and Vitamin B12.',
+          brand: { '@type': 'Brand', name: SITE_NAME },
+          sku: 'TBD-HP-002',
+          image: resolveAbsoluteUrl('/assets/aistudio/hepatox_a_hero_studio.webp'),
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'INR',
+            price: '290',
+            availability: 'https://schema.org/InStock',
+            url: `${origin}/?view=hepatox-a`,
+          },
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: '4.4',
+            reviewCount: '410',
+          },
+        },
+      };
     case 'home':
     default:
       return {
@@ -192,7 +225,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
             '@type': 'Organization',
             name: SITE_NAME,
             url: origin || '/',
-            logo: resolveAbsoluteUrl('/assets/aistudio/WhatsApp_Image_2026-11-28_at_7.31.45_PM_7bbe6ff6.jpeg'),
+            logo: resolveAbsoluteUrl('/assets/aistudio/coreaa_11_compounds_hd.webp'),
           },
           {
             '@context': 'https://schema.org',
@@ -202,7 +235,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
               '11-compound daily nutraceutical formula uniting L-Arginine, L-Citrulline, L-Theanine, Taurine, Panax Ginseng, Ashwagandha, Lycopene, Astaxanthin, Zinc, Selenium, and Magnesium Bisglycinate in an Aluminium Foil Strip.',
             brand: { '@type': 'Brand', name: SITE_NAME },
             sku: 'TBD-CR-001',
-            image: resolveAbsoluteUrl('/assets/aistudio/WhatsApp_Image_2026-11-28_at_7.31.45_PM_7bbe6ff6.jpeg'),
+            image: resolveAbsoluteUrl('/assets/aistudio/coreaa_11_compounds_hd.webp'),
             offers: {
               '@type': 'Offer',
               priceCurrency: 'INR',
@@ -212,7 +245,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
             },
             aggregateRating: {
               '@type': 'AggregateRating',
-              ratingValue: '4.9',
+              ratingValue: '4.4',
               reviewCount: '3420',
             },
           },

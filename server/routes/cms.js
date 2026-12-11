@@ -121,7 +121,7 @@ router.post('/blogs', requireAdminAuth, async (req, res) => {
         ).trim(),
         b.studyRef ? String(b.studyRef).trim() : null,
         String(
-          b.image || '/assets/aistudio/WhatsApp_Image_2026-11-28_at_7.31.46_PM__1__c7c91796.jpeg'
+          b.image || '/assets/aistudio/coreaa_daily_strip_hd.webp'
         ).trim(),
         excerpt,
         JSON.stringify(paragraphs.length ? paragraphs : [excerpt]),

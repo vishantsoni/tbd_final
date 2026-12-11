@@ -139,7 +139,7 @@ export const AdminReturnsView: React.FC = () => {
             required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Damaged blister strip, patient cancellation, etc."
+            placeholder="Damaged aluminium foil strip, patient cancellation, etc."
             className="w-full rounded-xl border border-[#D8E2EA] bg-[#F9F9FF] px-3.5 py-2.5 text-sm"
           />
         </div>

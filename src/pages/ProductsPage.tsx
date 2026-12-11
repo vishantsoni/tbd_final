@@ -4,13 +4,12 @@ import {
   FlaskConical,
   Heart,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Star,
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatINR } from '../data/catalog';
+import { computeDosageNote, formatINR } from '../data/catalog';
 import { ResilientImage } from '../components/ResilientImage';
 import type { Product, ProductCategory } from '../types';
 
@@ -19,14 +18,14 @@ const CATEGORIES: Array<'All Products' | ProductCategory> = [
   'Daily Vitality',
   'Energy & Stamina',
   'Cellular Health',
-  'Adaptogens',
+  'Botanicals',
   'Multivitamins',
 ];
 
 type SortKey = 'featured' | 'price-asc' | 'price-desc' | 'rating-desc';
 
 export const ProductsPage: React.FC = () => {
-  const { products, addToCart, wishlist, toggleWishlist } = useStore();
+  const { products, addToCart, wishlist, toggleWishlist, setStoreRoute } = useStore();
   const [selectedCategory, setSelectedCategory] = useState<'All Products' | ProductCategory>(
     'All Products'
   );
@@ -67,6 +66,10 @@ export const ProductsPage: React.FC = () => {
   }, [publishedProducts, selectedCategory, inStockOnly, clinicalOnly, maxPrice, searchQuery, sortBy]);
 
   const openModal = (product: Product) => {
+    if (product.id === 'hepatox-a-liver-support' || product.slug === 'hepatox-a') {
+      setStoreRoute('hepatox-a');
+      return;
+    }
     setActiveProduct(product);
     setModalPlan(product.subscriptionPrice ? 'sub' : 'once');
     setModalGalleryIdx(0);
@@ -222,16 +225,6 @@ export const ProductsPage: React.FC = () => {
                   />
                 </label>
               </div>
-
-              {/* Assay Assurance Note */}
-              <div className="rounded-xl bg-[#E9F6FD]/70 p-4 text-xs leading-relaxed text-[#1B3A5C]">
-                <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-[#061B3A]">
-                  <ShieldCheck className="h-4 w-4 text-[#075CA8]" />
-                  <span>Full Disclosure Guarantee</span>
-                </div>
-                Every bottle and Aluminium Foil Strip lists exact active weights and third-party
-                heavy-metal clearance codes.
-              </div>
             </div>
           </aside>
 
@@ -345,8 +338,9 @@ export const ProductsPage: React.FC = () => {
                           {product.shortDescription}
                         </p>
 
-                        <div className="mt-3 text-[11px] text-[#5A6C82]">
-                          {product.packSize} · {product.dosageNote}
+                        <div className="mt-3 text-[11px] text-[#5A6C82] tabular-nums">
+                          {product.packSize}
+                          {computeDosageNote(product) ? ` · ${computeDosageNote(product)}` : ''}
                           {product.stock <= product.lowStockThreshold && (
                             <span className="ml-1 font-semibold text-[#B45309]">
                               · Low Stock ({product.stock})

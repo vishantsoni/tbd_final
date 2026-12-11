@@ -197,7 +197,7 @@ export const JournalPage: React.FC = () => {
                 TBD Wellness Journal &amp; Blog
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#465970] sm:text-base">
-                Evidence-based essays on bioavailability, adaptogen standardization, circadian biology,
+                Evidence-based essays on bioavailability, botanical standardization, circadian biology,
                 and sustainable daily energy authored by our formulation scientists.
               </p>
             </div>

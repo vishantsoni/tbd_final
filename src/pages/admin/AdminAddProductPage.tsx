@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { STUDIO_MEDIA, formatINR } from '../../data/catalog';
+import { STUDIO_MEDIA, computeDosageNote, formatINR } from '../../data/catalog';
 import { ResilientImage } from '../../components/ResilientImage';
 import type { Product, ProductCategory } from '../../types';
 
@@ -9,12 +9,14 @@ const DEFAULT_CATEGORY_OPTIONS: ProductCategory[] = [
   'Daily Vitality',
   'Energy & Stamina',
   'Cellular Health',
-  'Adaptogens',
+  'Botanicals',
   'Multivitamins',
 ];
 
 const MEDIA_PRESETS = [
   { label: 'COREAA Studio Box', url: STUDIO_MEDIA.coreaaBoxPrimary },
+  { label: 'HEPATOX-A Studio Box', url: STUDIO_MEDIA.hepatoxHeroStudio },
+  { label: 'HEPATOX-A Clean Packshot', url: STUDIO_MEDIA.hepatoxCleanPackshot },
   { label: 'NAD+ Clinical Bottle', url: STUDIO_MEDIA.nadResveratrol },
   { label: "Men's Favor Complex", url: STUDIO_MEDIA.mensFavor },
   { label: 'Smart Biometric Tracker', url: STUDIO_MEDIA.smartTracker },
@@ -98,12 +100,16 @@ export const AdminAddProductPage: React.FC = () => {
       stock: Math.max(0, Number(stock)),
       lowStockThreshold: Math.max(1, Number(lowStockThreshold)),
       status,
-      rating: 4.9,
+      rating: 4.4,
       reviewCount: 1,
       image: selectedImage,
       gallery: [selectedImage, STUDIO_MEDIA.clinicalLifestyle],
       packSize: packSize.trim() || '30 Servings',
-      dosageNote: `${formatINR(Math.max(1, salePrice / 30))} / serving`,
+      dosageNote: computeDosageNote({
+        salePrice: Math.max(0, Number(salePrice)),
+        regularPrice: Math.max(1, Number(regularPrice)),
+        packSize: packSize.trim() || '30 Servings',
+      }),
       keyActives: keyActives.length > 0 ? keyActives : ['Standardized Active Complex'],
       biomarkers: ['Cellular NAD+', 'Nitric Oxide'],
       clinicalCertified: true,

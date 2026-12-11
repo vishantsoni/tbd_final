@@ -10,6 +10,7 @@ import { AboutPage } from './pages/AboutPage';
 import { JournalPage } from './pages/JournalPage';
 import { ReviewsPage } from './pages/ReviewsPage';
 import { CartPage } from './pages/CartPage';
+import { HepatoxAPage } from './pages/HepatoxAPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminShell } from './pages/admin/AdminShell';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -74,6 +75,8 @@ const AppRouter: React.FC = () => {
         return <ReviewsPage />;
       case 'cart':
         return <CartPage />;
+      case 'hepatox-a':
+        return <HepatoxAPage />;
       case 'home':
       default:
         return <HomePage />;

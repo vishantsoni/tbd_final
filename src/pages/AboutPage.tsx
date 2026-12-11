@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -7,6 +7,8 @@ import {
   Microscope,
   ShieldCheck,
   Sparkles,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { STUDIO_MEDIA } from '../data/catalog';
@@ -16,12 +18,12 @@ const PILLARS = [
   {
     icon: FlaskConical,
     title: 'Disclosed Clinical Dosages',
-    body: 'Zero proprietary blends. Every milligram of amino acid, adaptogenic root, and carotenoid is listed alongside its assay standardization.',
+    body: 'Zero proprietary blends. Every milligram of amino acid, standardized root extract, and carotenoid is listed alongside its assay standardization.',
   },
   {
     icon: Microscope,
     title: 'ISO 17025 Batch Verification',
-    body: 'Independent accredited labs screen each production lot for active potency, dissolution rate, heavy metals, and microbiological purity.',
+    body: 'Independent accredited labs screen each production lot for active potency, dissolution rate, and microbiological purity.',
   },
   {
     icon: ShieldCheck,
@@ -37,13 +39,13 @@ const PILLARS = [
 
 const ASSAY_CHECKS = [
   { label: 'HPLC Active Potency Assay', value: '99.4% – 101.2% Target Spec' },
-  { label: 'Heavy Metals (Pb, As, Cd, Hg)', value: 'Below USP <2232> Detection Limits' },
   { label: 'Disintegration & Dissolution', value: '< 28 Minutes Gastric Release' },
   { label: 'Excipient Transparency', value: 'Zero Titanium Dioxide · Zero Synthetic Dyes' },
 ];
 
 export const AboutPage: React.FC = () => {
   const { setStoreRoute } = useStore();
+  const [labelZoomOpen, setLabelZoomOpen] = useState(false);
 
   return (
     <div className="bg-[#F9F9FF] text-[#061B3A]">
@@ -61,7 +63,7 @@ export const AboutPage: React.FC = () => {
               <p className="mt-5 text-base leading-relaxed text-[#465970]">
                 TBD Wellness was founded to replace vague, under-dosed lifestyle supplements with
                 transparent, evidence-led nutraceuticals. We work alongside biochemists, clinical
-                nutritionists, and certified pharmaceutical manufacturers to craft daily regimens
+                nutritionists, and certified nutraceutical manufacturers to craft daily regimens
                 built for sustained physical and cognitive performance.
               </p>
 
@@ -122,7 +124,7 @@ export const AboutPage: React.FC = () => {
               Our Commitment
             </p>
             <h2 className="mt-2 font-display text-2xl font-bold text-white">
-              Pharmaceutical Rigor, Daily Usability
+              Nutraceuticals, Daily Usability
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#B8CDE4]">
               From sourcing standardized Panax Ginseng and Haematococcus pluvialis Astaxanthin to
@@ -171,38 +173,49 @@ export const AboutPage: React.FC = () => {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <div className="mx-auto max-w-[420px] overflow-hidden rounded-2xl border border-[#D8E2EA] bg-white shadow-[0_14px_36px_rgba(6,27,58,0.08)]">
-              <ResilientImage
-                src={STUDIO_MEDIA.coreaaLabelDisclosure}
-                alt="COREAA Daily Vitality supplement label disclosure showing milligram amounts for 11 active compounds"
-                className="aspect-[3/4] w-full object-cover"
-              />
+            <div className="mx-auto max-w-[440px] overflow-hidden rounded-2xl border border-[#D8E2EA] bg-white p-4 sm:p-5 shadow-[0_14px_36px_rgba(6,27,58,0.08)]">
+              <button
+                type="button"
+                onClick={() => setLabelZoomOpen(true)}
+                aria-label="Inspect full COREAA nutritional and batch verification label"
+                className="group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-white text-left"
+              >
+                <ResilientImage
+                  src={STUDIO_MEDIA.coreaaBoxBack}
+                  alt="COREAA Daily Vitality back-of-pack Nutritional Information, exact milligram dosages, FSSAI license, WHO-GMP and batch verification panel"
+                  className="h-auto w-full object-contain"
+                />
+                <span className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#D8E2EA] bg-[#F5F9FD] px-4 py-2.5 text-xs font-semibold text-[#075CA8] transition group-hover:border-[#075CA8] group-hover:bg-[#E9F6FD]">
+                  <ZoomIn className="h-4 w-4" />
+                  <span>Click to Inspect Full Label</span>
+                </span>
+              </button>
             </div>
           </div>
           <div className="lg:col-span-7">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#008FD3]">
               Laboratory Assay Verification
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#061B3A]">
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#061B3A] sm:text-4xl">
               Verified Lot-by-Lot Before Cold-Chain Dispatch
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#465970]">
-              Every production batch undergoes four independent analytical checkpoints before release
+            <p className="mt-4 text-base leading-relaxed text-[#2D4059]">
+              Every production batch undergoes independent analytical checkpoints before release
               to our fulfillment center. Batch verification codes are printed directly on every carton
-              and blister foil.
+              and aluminium foil strip.
             </p>
 
-            <div className="mt-6 divide-y divide-[#E6EEF5] rounded-2xl border border-[#D8E2EA] bg-white">
+            <div className="mt-7 divide-y divide-[#D8E2EA] rounded-2xl border border-[#D8E2EA] bg-white shadow-xs">
               {ASSAY_CHECKS.map((check) => (
                 <div
                   key={check.label}
-                  className="flex flex-col justify-between gap-1 px-5 py-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2 px-5 py-4 sm:flex-row sm:items-center sm:gap-4"
                 >
-                  <div className="flex items-center gap-2.5 text-sm font-semibold text-[#061B3A]">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#075CA8]" />
+                  <div className="flex items-center gap-2.5 text-[15px] font-semibold text-[#061B3A]">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#075CA8]" />
                     <span>{check.label}</span>
                   </div>
-                  <span className="font-mono text-xs font-medium text-[#465970] tabular-nums">
+                  <span className="inline-flex w-fit items-center rounded-lg bg-[#E9F6FD] px-3 py-1 font-mono text-xs font-semibold text-[#075CA8] tabular-nums sm:text-sm">
                     {check.value}
                   </span>
                 </div>
@@ -213,7 +226,7 @@ export const AboutPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStoreRoute('products')}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#075CA8] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#004481]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#075CA8] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#004481] cursor-pointer"
               >
                 <span>Explore Clinical Formulations</span>
                 <ArrowRight className="h-4 w-4" />
@@ -221,7 +234,7 @@ export const AboutPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStoreRoute('journal')}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#D8E2EA] bg-white px-6 py-3 text-sm font-semibold text-[#061B3A] transition hover:border-[#075CA8] hover:text-[#075CA8]"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#D8E2EA] bg-white px-6 py-3 text-sm font-semibold text-[#061B3A] transition hover:border-[#075CA8] hover:text-[#075CA8] cursor-pointer"
               >
                 <Sparkles className="h-4 w-4 text-[#008FD3]" />
                 <span>Read Research Journal</span>
@@ -230,6 +243,42 @@ export const AboutPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {labelZoomOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#061B3A]/80 p-4 backdrop-blur-xs"
+          onClick={() => setLabelZoomOpen(false)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between gap-4 border-b border-[#E6EEF5] pb-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#008FD3]">
+                  Full Label Disclosure
+                </p>
+                <h3 className="font-display text-lg font-bold text-[#061B3A]">
+                  COREAA™ Nutritional &amp; Batch Verification Panel
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLabelZoomOpen(false)}
+                aria-label="Close full label view"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#D8E2EA] text-[#061B3A] hover:bg-[#F5F7FA] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <ResilientImage
+              src={STUDIO_MEDIA.coreaaBoxBack}
+              alt="Full-resolution COREAA Daily Vitality nutritional table, FSSAI license, WHO-GMP and batch details"
+              className="mx-auto h-auto w-full object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

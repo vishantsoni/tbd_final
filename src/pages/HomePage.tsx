@@ -25,6 +25,7 @@ import {
   COREAA_INGREDIENTS,
   formatINR,
   getValidHeroImages,
+  INITIAL_PRODUCTS,
   JOURNAL_ARTICLES,
   resolveJournalImage,
   STUDIO_MEDIA,
@@ -40,7 +41,7 @@ const ACCORDIONS = [
     id: 'inside',
     title: "What's Inside?",
     content:
-      '10 blister-sealed coated tablets fortified with L-Arginine (100mg), L-Citrulline (100mg), L-Theanine (100mg), Taurine (100mg), Panax Ginseng (100mg), Withania Somnifera Ashwagandha (200mg), Lycopene (10mg), Astaxanthin (8mg), Piperine 95% (3mg), plus complete Multivitamin, Zinc, Selenium, and Magnesium (Bisglycinate) spectrum.',
+      '10 aluminium foil strip-sealed coated tablets fortified with L-Arginine (100mg), L-Citrulline (100mg), L-Theanine (100mg), Taurine (100mg), Panax Ginseng (100mg), Withania Somnifera Ashwagandha (200mg), Lycopene (10mg), Astaxanthin (8mg), Piperine 95% (3mg), plus complete Multivitamin, Zinc, Selenium, and Magnesium (Bisglycinate) spectrum.',
   },
   {
     id: 'use',
@@ -82,6 +83,7 @@ export const HomePage: React.FC = () => {
   const [openAccordion, setOpenAccordion] = useState<string>('inside');
   const [ingredientFilter, setIngredientFilter] = useState<IngredientFilter>('All');
   const [labelZoomOpen, setLabelZoomOpen] = useState(false);
+  const [activeHeroSlideId, setActiveHeroSlideId] = useState<string>('coreaa');
   const [journalPreview, setJournalPreview] = useState<JournalArticle[]>(() =>
     JOURNAL_ARTICLES.slice(0, 3).map((a) => ({
       ...a,
@@ -109,6 +111,9 @@ export const HomePage: React.FC = () => {
 
   const coreaaProduct =
     products.find((p) => p.id === 'coreaa-daily-vitality') ?? featuredProduct;
+  const hepatoxProduct =
+    products.find((p) => p.id === 'hepatox-a-liver-support' || p.slug === 'hepatox-a') ??
+    INITIAL_PRODUCTS.find((p) => p.id === 'hepatox-a-liver-support');
   const heroSalePrice = heroStripMrp > 0 ? heroStripMrp : 270;
   const heroOriginalPrice =
     coreaaProduct && coreaaProduct.regularPrice > heroSalePrice
@@ -116,6 +121,12 @@ export const HomePage: React.FC = () => {
       : heroSalePrice < 320
         ? 320
         : 0;
+  const hepatoxSalePrice =
+    hepatoxProduct && hepatoxProduct.salePrice > 0 ? hepatoxProduct.salePrice : 290;
+  const hepatoxOriginalPrice =
+    hepatoxProduct && hepatoxProduct.regularPrice > hepatoxSalePrice
+      ? hepatoxProduct.regularPrice
+      : 340;
 
   const featuredUnitPrice = featuredProduct
     ? featuredProduct.salePrice > 0
@@ -153,6 +164,13 @@ export const HomePage: React.FC = () => {
           {(() => {
             const heroImages = getValidHeroImages(COREAA_HERO_IMAGES);
             const hasHeroMedia = heroImages.length > 0;
+            const isHepatoxSlide = activeHeroSlideId === 'hepatox-a';
+            const activeOverlayTitle = isHepatoxSlide
+              ? 'HEPATOX-A Liver Health Support · 1 × 10 Coated Tablets'
+              : 'COREAA™ Daily Vitality · 1 × 10 Coated Tablets';
+            const activeSalePrice = isHepatoxSlide ? hepatoxSalePrice : heroSalePrice;
+            const activeOriginalPrice = isHepatoxSlide ? hepatoxOriginalPrice : heroOriginalPrice;
+
             return (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
                 {/* Hero Copy */}
@@ -163,47 +181,102 @@ export const HomePage: React.FC = () => {
                       : 'lg:col-span-12 max-w-2xl'
                   } flex flex-col justify-center space-y-6`}
                 >
-                  <div className="text-xs font-mono tracking-wider text-[#90CDFF]">
-                    COREAA™ Flagship Nutraceutical · Batch #CR-2025B
-                  </div>
-                  <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.06] text-white">
-                    Daily Vitality.{' '}
-                    <span className="text-[#52B9FF]">Elevated.</span>
-                  </h1>
-                  <p className="text-base sm:text-lg text-[#D7E2FF] leading-relaxed max-w-lg">
-                    Meet COREAA™ Daily Vitality—a thoughtfully calibrated 11-compound formula uniting
-                    nitric-oxide amino acids, adaptogenic botanicals, marine Astaxanthin, and chelated
-                    micronutrients in one pocket blister strip.
-                  </p>
+                  {isHepatoxSlide ? (
+                    <>
+                      <div className="text-xs font-mono tracking-wider text-[#90CDFF]">
+                        HEPATOX-A · Advanced Herbal &amp; Nutrient Formula
+                      </div>
+                      <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.06] text-white">
+                        Liver Health.{' '}
+                        <span className="text-[#52B9FF]">Protected.</span>
+                      </h1>
+                      <p className="text-base sm:text-lg text-[#D7E2FF] leading-relaxed max-w-lg">
+                        Meet HEPATOX-A—a targeted 12-compound hepatic formula uniting Milk Thistle
+                        80%, N-Acetyl L-Cysteine (NAC), Curcumin 95%, Choline, and standardized
+                        liver botanicals in one pocket Aluminium Foil Strip.
+                      </p>
 
-                  <div className="space-y-2.5 text-sm text-[#E9F6FD]">
-                    <div className="flex items-center gap-2.5">
-                      <Check className="w-4 h-4 text-[#16B5E6] shrink-0" />
-                      <span>Sustained cellular stamina with zero stimulant crash</span>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <Check className="w-4 h-4 text-[#16B5E6] shrink-0" />
-                      <span>1 × 10 Aluminium Foil Strip tablets · ISO 17025 lab verified</span>
-                    </div>
-                  </div>
+                      <div className="space-y-2.5 text-sm text-[#E9F6FD]">
+                        <div className="flex items-center gap-2.5">
+                          <Check className="w-4 h-4 text-[#16B5E6] shrink-0" />
+                          <span>Supports liver detoxification &amp; fatty liver management</span>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                          <Check className="w-4 h-4 text-[#16B5E6] shrink-0" />
+                          <span>1 × 10 Aluminium Foil Strip tablets · WHO-GMP &amp; FSSAI certified</span>
+                        </div>
+                      </div>
 
-                  <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => scrollToSection('shop-protocol')}
-                      className="h-12 px-7 rounded-full bg-[#16B5E6] hover:bg-[#52B9FF] text-[#061B3A] font-display text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>Shop COREAA Now</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => scrollToSection('formula-ingredients')}
-                      className="h-12 px-6 rounded-full border border-white/25 hover:bg-white/10 text-white font-display text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      See 11 Ingredients
-                    </button>
-                  </div>
+                      <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setStoreRoute('hepatox-a')}
+                          className="h-12 px-7 rounded-full bg-[#16B5E6] hover:bg-[#52B9FF] text-[#061B3A] font-display text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <span>Explore HEPATOX-A</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (hepatoxProduct) {
+                              addToCart(hepatoxProduct, {
+                                quantity: 1,
+                                isSubscription: false,
+                              });
+                            }
+                          }}
+                          className="h-12 px-6 rounded-full border border-white/25 hover:bg-white/10 text-white font-display text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Add to Cart · {formatINR(hepatoxSalePrice)}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-xs font-mono tracking-wider text-[#90CDFF]">
+                        COREAA™ Flagship Nutraceutical · Batch #CR-2025B
+                      </div>
+                      <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.06] text-white">
+                        Daily Vitality.{' '}
+                        <span className="text-[#52B9FF]">Elevated.</span>
+                      </h1>
+                      <p className="text-base sm:text-lg text-[#D7E2FF] leading-relaxed max-w-lg">
+                        Meet COREAA™ Daily Vitality—a thoughtfully calibrated 11-compound formula uniting
+                        nitric-oxide amino acids, standardized botanicals, marine Astaxanthin, and chelated
+                        micronutrients in one pocket Aluminium Foil Strip.
+                      </p>
+
+                      <div className="space-y-2.5 text-sm text-[#E9F6FD]">
+                        <div className="flex items-center gap-2.5">
+                          <Check className="w-4 h-4 text-[#16B5E6] shrink-0" />
+                          <span>Sustained cellular stamina with zero stimulant crash</span>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                          <Check className="w-4 h-4 text-[#16B5E6] shrink-0" />
+                          <span>1 × 10 Aluminium Foil Strip tablets · ISO 17025 lab verified</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => scrollToSection('shop-protocol')}
+                          className="h-12 px-7 rounded-full bg-[#16B5E6] hover:bg-[#52B9FF] text-[#061B3A] font-display text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <span>Shop COREAA Now</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => scrollToSection('formula-ingredients')}
+                          className="h-12 px-6 rounded-full border border-white/25 hover:bg-white/10 text-white font-display text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          See 11 Ingredients
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {/* Hero Studio Podium Product Image Panel (static for 1 image, carousel for 2+, hidden for 0) */}
@@ -211,15 +284,26 @@ export const HomePage: React.FC = () => {
                   <div className="order-1 lg:order-2 lg:col-span-7 flex">
                     <HeroProductMediaPanel
                       images={heroImages}
-                      overlayTitle="COREAA™ Daily Vitality · 1 × 10 Coated Tablets"
+                      overlayTitle={activeOverlayTitle}
+                      onSlideChange={(_, img) => {
+                        setActiveHeroSlideId(img.id || 'coreaa');
+                      }}
+                      onSlideClick={(_, img) => {
+                        if (img.id === 'hepatox-a') {
+                          setStoreRoute('hepatox-a');
+                        } else {
+                          scrollToSection('shop-protocol');
+                        }
+                      }}
+                      slideCtaLabel={isHepatoxSlide ? 'View Full HEPATOX-A Page' : undefined}
                       overlayPrice={
                         <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap shrink-0 tabular-nums">
                           <span className="font-display text-base sm:text-[17px] font-bold text-white tracking-tight leading-none">
-                            {formatINR(heroSalePrice)}
+                            {formatINR(activeSalePrice)}
                           </span>
-                          {heroOriginalPrice > heroSalePrice && (
+                          {activeOriginalPrice > activeSalePrice && (
                             <span className="text-[11px] sm:text-xs font-normal text-[#C5D8EE]/65 line-through decoration-[#C5D8EE]/80 leading-none">
-                              {formatINR(heroOriginalPrice)}
+                              {formatINR(activeOriginalPrice)}
                             </span>
                           )}
                           <span className="text-[11px] sm:text-xs font-normal text-[#E9F6FD]/85 leading-none">
@@ -312,7 +396,7 @@ export const HomePage: React.FC = () => {
                 <span aria-hidden="true">·</span>
                 <span>4-in-1 Synergy Matrix</span>
                 <span aria-hidden="true">·</span>
-                <span>1 × 10 Blister Strip</span>
+                <span>1 × 10 Aluminium Foil Strip</span>
               </div>
 
               <div className="divide-y divide-[#D8E2EA] border-y border-[#D8E2EA]">
@@ -372,14 +456,35 @@ export const HomePage: React.FC = () => {
                     {featuredProduct?.name ?? 'COREAA™ Daily Vitality'}
                   </h3>
                   <div className="flex items-center gap-2 text-sm">
-                    <div className="flex items-center text-[#E5A800]">
-                      {[...Array(5)].map((_, idx) => (
-                        <Star key={idx} className="w-4 h-4 fill-current" />
-                      ))}
-                    </div>
-                    <span className="font-semibold text-[#061B3A] tabular-nums">
-                      {(featuredProduct?.rating ?? 4.4).toFixed(1)} / 5
-                    </span>
+                    {(() => {
+                      const displayRating = featuredProduct?.rating ?? 4.4;
+                      return (
+                        <>
+                          <div className="flex items-center text-[#E5A800]">
+                            {[1, 2, 3, 4, 5].map((starPos) => {
+                              const full = displayRating >= starPos;
+                              const half = !full && displayRating >= starPos - 0.7;
+                              return (
+                                <span key={starPos} className="relative inline-flex w-4 h-4">
+                                  <Star className="w-4 h-4 text-[#D8E2EA]" />
+                                  {full && (
+                                    <Star className="w-4 h-4 fill-current text-[#E5A800] absolute inset-0" />
+                                  )}
+                                  {half && (
+                                    <span className="absolute inset-0 overflow-hidden w-1/2">
+                                      <Star className="w-4 h-4 fill-current text-[#E5A800]" />
+                                    </span>
+                                  )}
+                                </span>
+                              );
+                            })}
+                          </div>
+                          <span className="font-semibold text-[#061B3A] tabular-nums">
+                            {displayRating.toFixed(1)} / 5
+                          </span>
+                        </>
+                      );
+                    })()}
                     <span className="text-[#414751]">
                       ({(featuredProduct?.reviewCount ?? 3420).toLocaleString('en-IN')}+ verified reviews)
                     </span>
@@ -409,7 +514,7 @@ export const HomePage: React.FC = () => {
                       <p className="text-xs text-[#414751] mt-0.5">
                         {featuredProduct?.packSize
                           ? `${featuredProduct.packSize} · ${featuredProduct.subtitle}`
-                          : 'Single strip of 10 blister-sealed coated tablets'}
+                          : 'Single Aluminium Foil Strip of 10 coated tablets'}
                       </p>
                     </div>
                   </div>
@@ -507,7 +612,7 @@ export const HomePage: React.FC = () => {
               </h2>
             </div>
             <p className="text-sm text-[#D7E2FF] max-w-md leading-relaxed">
-              Engineered to align vascular circulation, adaptogenic resilience, mitochondrial
+              Engineered to align vascular circulation, stress resilience, mitochondrial
               protection, and foundational micronutrient coverage in a single routine.
             </p>
           </div>
@@ -522,7 +627,7 @@ export const HomePage: React.FC = () => {
               },
               {
                 index: '02.',
-                title: 'Botanical Adaptogens',
+                title: 'Standardized Botanicals',
                 body: 'Standardized Panax Ginseng and Withania Somnifera (Ashwagandha) support steady stress equilibrium and sustained stamina.',
                 outcome: 'Stress & Stamina',
               },
@@ -820,13 +925,35 @@ export const HomePage: React.FC = () => {
           </div>
 
           {/* Lifestyle Assurance Split + Reviews */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pt-6 border-t border-[#D8E2EA]">
-            <div className="lg:col-span-6 mx-auto w-full max-w-[540px] aspect-square rounded-2xl overflow-hidden border border-[#D8E2EA] bg-[#DCE8F6] shadow-sm">
-              <ResilientImage
-                src={STUDIO_MEDIA.coreaaAfternoonRoutine}
-                alt="COREAA Daily Vitality 10-tablet strip designed to beat the afternoon drain without another coffee"
-                className="w-full h-full object-cover"
-              />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch pt-8 border-t border-[#D8E2EA]">
+            <div className="lg:col-span-6 flex flex-col overflow-hidden rounded-2xl border border-[#D8E2EA] bg-white shadow-sm group">
+              <div className="relative aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-[340px] w-full overflow-hidden bg-[#E9F1F8]">
+                <ResilientImage
+                  src={STUDIO_MEDIA.empiricalTransparencyEditorial}
+                  alt="COREAA Daily Vitality front and back product boxes with two brick-red coated tablets displayed on a sunlit honed travertine stone plinth beside a glass of water"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                />
+              </div>
+              <div className="grid grid-cols-3 divide-x divide-[#E6EEF5] border-t border-[#E6EEF5] bg-white px-4 py-4 sm:px-6">
+                <div className="pr-3">
+                  <p className="font-display text-lg font-bold text-[#061B3A] tabular-nums sm:text-xl">
+                    4.4 / 5.0
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#465970]">Cohort Rating</p>
+                </div>
+                <div className="px-3">
+                  <p className="font-display text-lg font-bold text-[#075CA8] tabular-nums sm:text-xl">
+                    100%
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#465970]">Disclosed Actives</p>
+                </div>
+                <div className="pl-3">
+                  <p className="font-display text-lg font-bold text-[#061B3A] tabular-nums sm:text-xl">
+                    ISO 17025
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#465970]">Lot Verified</p>
+                </div>
+              </div>
             </div>
 
             <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
@@ -863,7 +990,7 @@ export const HomePage: React.FC = () => {
                   className="h-11 px-6 rounded-full bg-[#075CA8] hover:bg-[#082B58] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Read All {reviews.length + 2836} Reviews</span>
+                  <span>Read All {reviews.length + 3413} Reviews</span>
                 </button>
                 <button
                   type="button"
