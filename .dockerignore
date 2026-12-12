@@ -1,0 +1,10 @@
+.git
+node_modules
+dist
+.env
+.env.local
+server/.env
+*.log
+npm-debug.log*
+*.zip
+.aistudio

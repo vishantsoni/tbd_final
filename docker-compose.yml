@@ -1,0 +1,21 @@
+services:
+  panel:
+    build:
+      context: https://github.com/vishantsoni/tbd_final.git
+      dockerfile: Dockerfile
+    container_name: tbd_final
+    restart: always
+    network_mode: "host"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.tbd-final.rule=Host(`tbdwellness.com`)"
+      - "traefik.http.routers.tbd-final.entrypoints=websecure"
+      - "traefik.http.routers.tbd-final.tls=true"
+      - "traefik.http.routers.tbd-final.tls.certresolver=letsencrypt"
+      - "traefik.http.services.tbd-final.loadbalancer.server.port=3001"
+    env_file:
+      - .env
+    environment:
+      - PORT=3001
+      - NODE_ENV=production
+      - APP_URL=https://tbdwellness.com
