@@ -685,44 +685,85 @@ export const AdminStoreSettingsView: React.FC = () => {
     products,
     heroStripMrp,
     homepageFeaturedProductId,
+    shippingCharge,
+    freeShippingThreshold,
+    gstIncludedInPrice,
+    gstRatePercent,
     refreshCoreData,
     showToast,
   } = useStore();
   const [settings, setSettings] = useState<Array<Record<string, unknown>>>([]);
   const [heroMrpInput, setHeroMrpInput] = useState<string>(String(heroStripMrp));
   const [featuredProductId, setFeaturedProductId] = useState<string>(homepageFeaturedProductId);
+  const [shippingChargeInput, setShippingChargeInput] = useState<string>(String(shippingCharge));
+  const [freeShippingInput, setFreeShippingInput] = useState<string>(String(freeShippingThreshold));
+  const [gstIncludedInput, setGstIncludedInput] = useState<boolean>(gstIncludedInPrice);
+  const [gstRateInput, setGstRateInput] = useState<string>(String(gstRatePercent));
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     const rows = await api.getSettings();
     setSettings(rows);
-    const mrpRow = rows.find((r) => r.setting_key === 'hero_strip_mrp');
-    const prodRow = rows.find((r) => r.setting_key === 'homepage_featured_product_id');
-    if (mrpRow && mrpRow.setting_value !== undefined) {
-      setHeroMrpInput(String(mrpRow.setting_value));
+    const findVal = (key: string) => rows.find((r) => r.setting_key === key)?.setting_value;
+    const mrpVal = findVal('hero_strip_mrp');
+    const prodVal = findVal('homepage_featured_product_id');
+    const shipVal = findVal('shipping_charge');
+    const freeShipVal = findVal('free_shipping_threshold');
+    const gstIncVal = findVal('gst_included_in_price');
+    const gstRateVal = findVal('gst_rate_percent');
+
+    if (mrpVal !== undefined) setHeroMrpInput(String(mrpVal));
+    if (prodVal !== undefined) setFeaturedProductId(String(prodVal));
+    if (shipVal !== undefined) setShippingChargeInput(String(shipVal));
+    if (freeShipVal !== undefined) setFreeShippingInput(String(freeShipVal));
+    if (gstIncVal !== undefined) {
+      const lowered = String(gstIncVal).trim().toLowerCase();
+      setGstIncludedInput(lowered !== 'false' && lowered !== '0');
     }
-    if (prodRow && prodRow.setting_value !== undefined) {
-      setFeaturedProductId(String(prodRow.setting_value));
-    }
+    if (gstRateVal !== undefined) setGstRateInput(String(gstRateVal));
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const MANAGED_SETTING_KEYS = new Set([
+    'hero_strip_mrp',
+    'homepage_featured_product_id',
+    'shipping_charge',
+    'free_shipping_threshold',
+    'gst_included_in_price',
+    'gst_rate_percent',
+  ]);
+
   const generalSettings = settings.filter(
-    (item) =>
-      item.setting_key !== 'hero_strip_mrp' &&
-      item.setting_key !== 'homepage_featured_product_id'
+    (item) => !MANAGED_SETTING_KEYS.has(String(item.setting_key))
   );
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsedMrp = Number(heroMrpInput);
+    const parsedShipping = Number(shippingChargeInput);
+    const parsedThreshold = Number(freeShippingInput);
+    const parsedGstRate = Number(gstRateInput);
+
     if (!Number.isFinite(parsedMrp) || parsedMrp <= 0) {
       showToast('Hero Strip MRP must be a valid positive amount.');
       return;
     }
+    if (!Number.isFinite(parsedShipping) || parsedShipping < 0) {
+      showToast('Shipping Charge must be ₹0 or greater.');
+      return;
+    }
+    if (!Number.isFinite(parsedThreshold) || parsedThreshold < 0) {
+      showToast('Free Shipping Threshold must be ₹0 or greater.');
+      return;
+    }
+    if (!Number.isFinite(parsedGstRate) || parsedGstRate < 0 || parsedGstRate > 100) {
+      showToast('GST Rate must be between 0% and 100%.');
+      return;
+    }
+
     setSaving(true);
     try {
       const payload: Array<Record<string, unknown>> = [
@@ -739,17 +780,46 @@ export const AdminStoreSettingsView: React.FC = () => {
           label: 'Homepage Featured Product',
           setting_value: featuredProductId || 'coreaa-daily-vitality',
         },
+        {
+          setting_key: 'shipping_charge',
+          setting_group: 'Checkout',
+          label: 'Shipping Charge (₹)',
+          setting_value: String(Number(parsedShipping.toFixed(2))),
+        },
+        {
+          setting_key: 'free_shipping_threshold',
+          setting_group: 'Checkout',
+          label: 'Free Shipping Above (₹)',
+          setting_value: String(Number(parsedThreshold.toFixed(2))),
+        },
+        {
+          setting_key: 'gst_included_in_price',
+          setting_group: 'Tax & GST',
+          label: 'GST Included in Price',
+          setting_value: gstIncludedInput ? 'true' : 'false',
+        },
+        {
+          setting_key: 'gst_rate_percent',
+          setting_group: 'Tax & GST',
+          label: 'GST Rate (%)',
+          setting_value: String(Number(parsedGstRate.toFixed(2))),
+        },
       ];
       const updated = await api.saveSettings(payload);
       setSettings(updated);
       await refreshCoreData();
-      showToast('Store & homepage settings saved to MySQL.');
+      showToast('Store, Shipping & GST settings saved to MySQL.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save settings');
     } finally {
       setSaving(false);
     }
   };
+
+  const previewShipping = Number(shippingChargeInput);
+  const previewThreshold = Number(freeShippingInput);
+  const previewGstRate = Number(gstRateInput);
+  const halfGst = Number.isFinite(previewGstRate) ? Number((previewGstRate / 2).toFixed(2)) : 9;
 
   return (
     <form
@@ -787,7 +857,7 @@ export const AdminStoreSettingsView: React.FC = () => {
               className="mb-1 flex items-center justify-between text-xs font-semibold text-[#354B66]"
             >
               <span>Hero Strip MRP (₹)</span>
-              <span className="font-mono text-[10px] font-normal text-[#8095AD]">
+              <span className="font-mono text-[10px] font-normal text-[#8095AD] tabular-nums">
                 ₹{Number(heroMrpInput) > 0 ? Math.round(Number(heroMrpInput)) : 270} / strip
               </span>
             </label>
@@ -829,6 +899,171 @@ export const AdminStoreSettingsView: React.FC = () => {
             </select>
             <p className="mt-1 text-[11px] text-[#5A6C82]">
               Displayed in &ldquo;Support your everyday vitality in one calibrated tablet.&rdquo; using its live Admin price.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Shipping Charge & GST Configuration Card */}
+      <div className="rounded-2xl border border-[#D8E2EA] bg-white p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6EEF5] pb-4">
+          <div>
+            <h3 className="font-display text-base font-bold text-[#061B3A]">
+              Shipping Charge &amp; GST Configuration
+            </h3>
+            <p className="text-xs text-[#5A6C82]">
+              Applies live across Cart Drawer, Checkout Page, Razorpay totals, and Tax Invoices
+            </p>
+          </div>
+          <span className="font-mono text-xs font-semibold text-[#075CA8] tabular-nums">
+            {gstIncludedInput ? 'GST Included' : 'GST Added Extra'} · {Number.isFinite(previewGstRate) ? previewGstRate : 18}%
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="admin-shipping-charge"
+              className="mb-1 flex items-center justify-between text-xs font-semibold text-[#354B66]"
+            >
+              <span>Shipping Charge (₹)</span>
+              <span className="font-mono text-[10px] font-normal text-[#8095AD] tabular-nums">
+                {Number.isFinite(previewShipping) && previewShipping === 0
+                  ? 'Free on all orders'
+                  : `₹${Number.isFinite(previewShipping) ? previewShipping : 99} / order`}
+              </span>
+            </label>
+            <input
+              id="admin-shipping-charge"
+              type="number"
+              min={0}
+              step="1"
+              required
+              value={shippingChargeInput}
+              onChange={(e) => setShippingChargeInput(e.target.value)}
+              className="w-full rounded-xl border border-[#D8E2EA] bg-[#F9F9FF] px-3.5 py-2.5 font-mono text-sm text-[#061B3A] focus:border-[#008FD3] focus:bg-white focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-[#5A6C82]">
+              Set to 0 for free shipping on every order regardless of cart value.
+            </p>
+          </div>
+
+          <div>
+            <label
+              htmlFor="admin-free-shipping-threshold"
+              className="mb-1 flex items-center justify-between text-xs font-semibold text-[#354B66]"
+            >
+              <span>Free Shipping Above (₹)</span>
+              <span className="font-mono text-[10px] font-normal text-[#8095AD] tabular-nums">
+                {Number.isFinite(previewThreshold) && previewThreshold > 0
+                  ? `Waived ≥ ₹${previewThreshold}`
+                  : 'Always charged'}
+              </span>
+            </label>
+            <input
+              id="admin-free-shipping-threshold"
+              type="number"
+              min={0}
+              step="1"
+              required
+              value={freeShippingInput}
+              onChange={(e) => setFreeShippingInput(e.target.value)}
+              className="w-full rounded-xl border border-[#D8E2EA] bg-[#F9F9FF] px-3.5 py-2.5 font-mono text-sm text-[#061B3A] focus:border-[#008FD3] focus:bg-white focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-[#5A6C82]">
+              Orders at or above this subtotal get ₹0 shipping. Set to 0 to always charge shipping.
+            </p>
+          </div>
+
+          <div className="sm:col-span-2">
+            <span className="mb-1.5 block text-xs font-semibold text-[#354B66]">
+              GST Pricing Mode
+            </span>
+            <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#D8E2EA] bg-[#F5F7FA] p-1 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setGstIncludedInput(true)}
+                className={`rounded-lg px-3.5 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                  gstIncludedInput
+                    ? 'bg-[#075CA8] text-white shadow-xs'
+                    : 'text-[#354B66] hover:bg-white hover:text-[#061B3A]'
+                }`}
+              >
+                <span className="block">GST Included in Price (Default)</span>
+                <span
+                  className={`mt-0.5 block text-[11px] font-normal ${
+                    gstIncludedInput ? 'text-white/80' : 'text-[#5A6C82]'
+                  }`}
+                >
+                  Product prices already include GST — no extra tax added at checkout
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGstIncludedInput(false)}
+                className={`rounded-lg px-3.5 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                  !gstIncludedInput
+                    ? 'bg-[#075CA8] text-white shadow-xs'
+                    : 'text-[#354B66] hover:bg-white hover:text-[#061B3A]'
+                }`}
+              >
+                <span className="block">Add GST Extra at Checkout</span>
+                <span
+                  className={`mt-0.5 block text-[11px] font-normal ${
+                    !gstIncludedInput ? 'text-white/80' : 'text-[#5A6C82]'
+                  }`}
+                >
+                  GST is calculated and added on top of the order subtotal at checkout
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="admin-gst-rate"
+              className="mb-1 flex items-center justify-between text-xs font-semibold text-[#354B66]"
+            >
+              <span>GST Rate (%)</span>
+              <span className="font-mono text-[10px] font-normal text-[#8095AD] tabular-nums">
+                CGST {halfGst}% + SGST {halfGst}%
+              </span>
+            </label>
+            <input
+              id="admin-gst-rate"
+              type="number"
+              min={0}
+              max={100}
+              step="0.5"
+              required
+              value={gstRateInput}
+              onChange={(e) => setGstRateInput(e.target.value)}
+              className="w-full rounded-xl border border-[#D8E2EA] bg-[#F9F9FF] px-3.5 py-2.5 font-mono text-sm text-[#061B3A] focus:border-[#008FD3] focus:bg-white focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-[#5A6C82]">
+              Standard nutraceutical GST rate is 18% (set 0% if GST-exempt).
+            </p>
+          </div>
+
+          <div className="flex flex-col justify-center rounded-xl border border-[#E6EEF5] bg-[#F9F9FF] p-3.5 text-xs text-[#354B66]">
+            <p className="font-semibold text-[#061B3A]">Live Checkout Preview</p>
+            <p className="mt-1 leading-relaxed text-[#5A6C82]">
+              Shipping Charge:{' '}
+              <span className="font-mono font-semibold text-[#061B3A]">
+                {Number.isFinite(previewShipping) && previewShipping === 0
+                  ? 'FREE'
+                  : `₹${Number.isFinite(previewShipping) ? previewShipping : 99}`}
+              </span>
+              {Number.isFinite(previewShipping) &&
+              previewShipping > 0 &&
+              Number.isFinite(previewThreshold) &&
+              previewThreshold > 0
+                ? ` (Free ≥ ₹${previewThreshold})`
+                : ''}
+              {' · '}
+              {gstIncludedInput
+                ? `GST (${Number.isFinite(previewGstRate) ? previewGstRate : 18}%) included in price`
+                : `+${Number.isFinite(previewGstRate) ? previewGstRate : 18}% GST added at checkout`}
             </p>
           </div>
         </div>

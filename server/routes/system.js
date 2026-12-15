@@ -197,7 +197,11 @@ async function ensureHomepageStoreSettings() {
     `INSERT IGNORE INTO store_settings (setting_key, setting_group, label, setting_value)
      VALUES
        ('hero_strip_mrp', 'Homepage', 'Hero Strip MRP (₹)', '270'),
-       ('homepage_featured_product_id', 'Homepage', 'Homepage Featured Product', 'coreaa-daily-vitality')`
+       ('homepage_featured_product_id', 'Homepage', 'Homepage Featured Product', 'coreaa-daily-vitality'),
+       ('shipping_charge', 'Checkout', 'Shipping Charge (₹)', '99'),
+       ('free_shipping_threshold', 'Checkout', 'Free Shipping Above (₹)', '1000'),
+       ('gst_included_in_price', 'Tax & GST', 'GST Included in Price', 'true'),
+       ('gst_rate_percent', 'Tax & GST', 'GST Rate (%)', '18')`
   );
 }
 
@@ -207,16 +211,36 @@ router.get('/settings/public', async (_req, res) => {
     const rows = await query(
       `SELECT setting_key, setting_value
        FROM store_settings
-       WHERE setting_key IN ('hero_strip_mrp', 'homepage_featured_product_id')`
+       WHERE setting_key IN (
+         'hero_strip_mrp',
+         'homepage_featured_product_id',
+         'shipping_charge',
+         'free_shipping_threshold',
+         'gst_included_in_price',
+         'gst_rate_percent'
+       )`
     );
     const map = {};
     for (const r of rows) {
       map[r.setting_key] = r.setting_value;
     }
     const parsedMrp = Number(map.hero_strip_mrp);
+    const parsedShipping = Number(map.shipping_charge);
+    const parsedThreshold = Number(map.free_shipping_threshold);
+    const parsedGstRate = Number(map.gst_rate_percent);
+    const gstIncludedRaw = String(map.gst_included_in_price ?? 'true').trim().toLowerCase();
+
     res.json({
       heroStripMrp: Number.isFinite(parsedMrp) && parsedMrp > 0 ? parsedMrp : 270,
       homepageFeaturedProductId: String(map.homepage_featured_product_id || 'coreaa-daily-vitality'),
+      shippingCharge: Number.isFinite(parsedShipping) && parsedShipping >= 0 ? parsedShipping : 99,
+      freeShippingThreshold:
+        Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : 1000,
+      gstIncludedInPrice: gstIncludedRaw !== 'false' && gstIncludedRaw !== '0',
+      gstRatePercent:
+        Number.isFinite(parsedGstRate) && parsedGstRate >= 0 && parsedGstRate <= 100
+          ? parsedGstRate
+          : 18,
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -238,22 +262,46 @@ router.put('/settings', requireAdminAuth, async (req, res) => {
     const updates = Array.isArray(req.body?.settings) ? req.body.settings : [];
     for (const item of updates) {
       if (!item || typeof item.setting_key !== 'string' || !item.setting_key.trim()) continue;
+      const key = item.setting_key.trim();
       let nextValue = String(item.setting_value ?? '').trim();
-      if (item.setting_key === 'hero_strip_mrp') {
+
+      if (key === 'hero_strip_mrp') {
         const numeric = Number(nextValue);
         if (!Number.isFinite(numeric) || numeric <= 0) {
           return res.status(400).json({ error: 'Hero Strip MRP must be a positive number' });
         }
         nextValue = String(Math.round(numeric));
+      } else if (key === 'shipping_charge') {
+        const numeric = Number(nextValue);
+        if (!Number.isFinite(numeric) || numeric < 0) {
+          return res.status(400).json({ error: 'Shipping charge must be 0 or greater' });
+        }
+        nextValue = String(Number(numeric.toFixed(2)));
+      } else if (key === 'free_shipping_threshold') {
+        const numeric = Number(nextValue);
+        if (!Number.isFinite(numeric) || numeric < 0) {
+          return res.status(400).json({ error: 'Free shipping threshold must be 0 or greater' });
+        }
+        nextValue = String(Number(numeric.toFixed(2)));
+      } else if (key === 'gst_rate_percent') {
+        const numeric = Number(nextValue);
+        if (!Number.isFinite(numeric) || numeric < 0 || numeric > 100) {
+          return res.status(400).json({ error: 'GST rate must be between 0% and 100%' });
+        }
+        nextValue = String(Number(numeric.toFixed(2)));
+      } else if (key === 'gst_included_in_price') {
+        const lowered = nextValue.toLowerCase();
+        nextValue = lowered === 'false' || lowered === '0' ? 'false' : 'true';
       }
+
       await query(
         `INSERT INTO store_settings (setting_key, setting_group, label, setting_value)
          VALUES (?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), label = VALUES(label)`,
         [
-          item.setting_key.trim(),
+          key,
           item.setting_group || 'General',
-          item.label || item.setting_key,
+          item.label || key,
           nextValue,
         ]
       );

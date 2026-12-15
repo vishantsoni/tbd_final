@@ -22,26 +22,6 @@ import { ResilientImage } from '../components/ResilientImage';
 import { FullPageInvoice } from '../components/FullPageInvoice';
 import type { FullInvoiceData } from '../types';
 
-const FREE_SHIPPING_THRESHOLD = 1000;
-const STANDARD_SHIPPING_FEE = 99;
-
-const CROSS_SELL_ADDONS = [
-  {
-    id: 'addon-cellular-hydration',
-    name: 'Cellular Hydration Electrolytes',
-    subtitle: 'Sodium, Potassium & Magnesium Malate Sachets',
-    packSize: '15 Travel Sachets',
-    price: 799,
-  },
-  {
-    id: 'addon-deep-rest',
-    name: 'Deep Stage Rest Matrix',
-    subtitle: 'Magnesium Glycinate + L-Theanine Night Complex',
-    packSize: '30 Evening Capsules',
-    price: 949,
-  },
-];
-
 interface RazorpaySuccessResponse {
   razorpay_payment_id: string;
   razorpay_order_id: string;
@@ -120,10 +100,13 @@ export const CartPage: React.FC = () => {
   const {
     cart,
     cartSubtotal,
+    shippingCharge,
+    freeShippingThreshold,
+    gstIncludedInPrice,
+    gstRatePercent,
     updateCartQuantity,
     toggleCartSubscription,
     removeFromCart,
-    addCustomAddon,
     completeVerifiedOrder,
     setStoreRoute,
     enterAdmin,
@@ -165,13 +148,33 @@ export const CartPage: React.FC = () => {
   );
   const productSavings = Math.max(0, originalSubtotal - cartSubtotal);
   const discount = appliedPromo ? appliedPromo.discountAmount : 0;
+  const hasFreeThreshold = shippingCharge > 0 && freeShippingThreshold > 0;
   const shippingFee =
-    cartSubtotal >= FREE_SHIPPING_THRESHOLD || cartSubtotal === 0 ? 0 : STANDARD_SHIPPING_FEE;
-  const grandTotal = Math.max(0, cartSubtotal - discount + shippingFee);
-  const taxablePreview = Number((grandTotal / 1.18).toFixed(2));
-  const gstPreview = Number((grandTotal - taxablePreview).toFixed(2));
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
-  const progressPct = Math.min(100, Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100));
+    cartSubtotal === 0 ||
+    shippingCharge <= 0 ||
+    (freeShippingThreshold > 0 && cartSubtotal >= freeShippingThreshold)
+      ? 0
+      : shippingCharge;
+  const preTaxTotal = Math.max(0, Number((cartSubtotal - discount + shippingFee).toFixed(2)));
+  const taxablePreview = gstIncludedInPrice
+    ? gstRatePercent > 0
+      ? Number((preTaxTotal / (1 + gstRatePercent / 100)).toFixed(2))
+      : preTaxTotal
+    : preTaxTotal;
+  const gstPreview = gstIncludedInPrice
+    ? Number((preTaxTotal - taxablePreview).toFixed(2))
+    : gstRatePercent > 0
+    ? Number(((taxablePreview * gstRatePercent) / 100).toFixed(2))
+    : 0;
+  const grandTotal = gstIncludedInPrice
+    ? preTaxTotal
+    : Number((taxablePreview + gstPreview).toFixed(2));
+  const remainingForFreeShipping = hasFreeThreshold
+    ? Math.max(0, freeShippingThreshold - cartSubtotal)
+    : 0;
+  const progressPct = hasFreeThreshold
+    ? Math.min(100, Math.round((cartSubtotal / freeShippingThreshold) * 100))
+    : 100;
 
   const handleApplyPromo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -455,7 +458,7 @@ export const CartPage: React.FC = () => {
                   </div>
                 )}
                 <div className="flex justify-between text-[#5A6C82]">
-                  <span>Shipping</span>
+                  <span>Shipping Charge</span>
                   <span>
                     {confirmedInvoice.shippingAmount === 0
                       ? 'Free'
@@ -512,7 +515,7 @@ export const CartPage: React.FC = () => {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#008FD3]">
-              Direct-to-Door Cold-Chain Fulfillment
+              Direct-to-Door Dispatch
             </p>
             <h1 className="mt-1 font-display text-3xl font-bold text-[#061B3A]">
               Shopping Cart &amp; Checkout
@@ -533,18 +536,26 @@ export const CartPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
             <span className="flex items-center gap-2 text-[#061B3A]">
               <Truck className="h-4 w-4 text-[#075CA8]" />
-              {remainingForFreeShipping === 0
-                ? 'Priority Cold-Chain Free Shipping Unlocked'
-                : `Add ${formatINR(remainingForFreeShipping)} more to unlock free priority shipping`}
+              {shippingCharge <= 0
+                ? 'Free Shipping Unlocked on All Orders'
+                : !hasFreeThreshold
+                ? `Standard Shipping Charge: ${formatINR(shippingCharge)}`
+                : remainingForFreeShipping === 0
+                ? 'Free Shipping Unlocked'
+                : `Add ${formatINR(remainingForFreeShipping)} more to unlock free shipping`}
             </span>
-            <span className="font-mono text-[#075CA8] tabular-nums">{progressPct}%</span>
+            {hasFreeThreshold && (
+              <span className="font-mono text-[#075CA8] tabular-nums">{progressPct}%</span>
+            )}
           </div>
-          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E9F6FD]">
-            <div
-              className="h-full rounded-full bg-[#075CA8] transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
+          {hasFreeThreshold && (
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E9F6FD]">
+              <div
+                className="h-full rounded-full bg-[#075CA8] transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          )}
         </div>
 
         {cart.length === 0 ? (
@@ -654,40 +665,6 @@ export const CartPage: React.FC = () => {
                   </div>
                 ))}
               </div>
-
-              {/* Clinical Companion Add-Ons */}
-              <div className="rounded-2xl border border-[#D8E2EA] bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#008FD3]">
-                  Synergistic Protocol Add-Ons
-                </p>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {CROSS_SELL_ADDONS.map((addon) => (
-                    <div
-                      key={addon.id}
-                      className="flex flex-col justify-between rounded-xl border border-[#E6EEF5] bg-[#F9F9FF] p-4"
-                    >
-                      <div>
-                        <h3 className="font-display text-sm font-bold text-[#061B3A]">
-                          {addon.name}
-                        </h3>
-                        <p className="mt-0.5 text-xs text-[#5A6C82]">{addon.subtitle}</p>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between">
-                        <span className="font-display text-sm font-bold text-[#061B3A] tabular-nums">
-                          {formatINR(addon.price)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => addCustomAddon(addon)}
-                          className="rounded-lg border border-[#075CA8] px-3 py-1.5 text-xs font-semibold text-[#075CA8] transition hover:bg-[#075CA8] hover:text-white cursor-pointer"
-                        >
-                          + Add
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </div>
 
             {/* Order Summary & Razorpay-Only Checkout */}
@@ -742,15 +719,26 @@ export const CartPage: React.FC = () => {
                     </div>
                   )}
                   <div className="flex justify-between text-[#465970]">
-                    <span>Cold-Chain Shipping</span>
+                    <span>Shipping Charge</span>
                     <span className="font-semibold text-[#061B3A]">
                       {shippingFee === 0 ? 'Free' : formatINR(shippingFee)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-xs text-[#64748B]">
-                    <span>Included GST (18% on ₹{taxablePreview.toFixed(2)})</span>
-                    <span>₹{gstPreview.toFixed(2)}</span>
-                  </div>
+                  {gstIncludedInPrice ? (
+                    <div className="flex justify-between text-xs text-[#64748B]">
+                      <span>
+                        GST Included ({gstRatePercent}% on ₹{taxablePreview.toFixed(2)})
+                      </span>
+                      <span>₹{gstPreview.toFixed(2)}</span>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between text-[#465970]">
+                      <span>GST ({gstRatePercent}%)</span>
+                      <span className="font-semibold text-[#061B3A]">
+                        +₹{gstPreview.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between pt-2 font-display text-lg font-bold text-[#061B3A]">
                     <span>Total Payable</span>
                     <span>{formatINR(grandTotal)}</span>

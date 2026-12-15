@@ -797,8 +797,10 @@ INSERT IGNORE INTO store_settings (setting_key, setting_group, label, setting_va
 ('support_email', 'General', 'Support Email', 'care@tbdwellness.com'),
 ('support_phone', 'General', 'Support Helpline', '+91 1800-TBD-WELL'),
 ('currency_code', 'Commerce', 'Currency Code', 'INR'),
-('gst_rate_percent', 'Commerce', 'Default GST Rate (%)', '18'),
-('free_shipping_threshold', 'Delivery', 'Free Shipping Threshold (INR)', '1000'),
+('gst_included_in_price', 'Tax & GST', 'GST Included in Price', 'true'),
+('gst_rate_percent', 'Tax & GST', 'Default GST Rate (%)', '18'),
+('shipping_charge', 'Checkout', 'Shipping Charge (₹)', '99'),
+('free_shipping_threshold', 'Checkout', 'Free Shipping Threshold (INR)', '1000'),
 ('cold_chain_sla', 'Delivery', 'Cold-Chain Dispatch SLA', 'Within 24 Hours'),
 ('fssai_license', 'Compliance', 'FSSAI Marketing License', '12725057000248');
 

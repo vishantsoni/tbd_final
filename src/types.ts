@@ -190,6 +190,8 @@ export interface FullInvoiceData {
   otherCharges: number;
   taxableAmount: number;
   gstAmount: number;
+  gstRatePercent?: number;
+  gstIncludedInPrice?: boolean;
   totalSavings: number;
   amount: number;
   amountPaid: number;

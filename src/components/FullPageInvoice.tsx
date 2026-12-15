@@ -220,7 +220,10 @@ export const FullPageInvoice: React.FC<FullPageInvoiceProps> = ({
                     Purchased Items ({invoice.items.length})
                   </h2>
                   <span className="font-mono text-[10px] text-[#5A6C82]">
-                    Currency: INR (₹) · Prices inclusive of 18% GST
+                    Currency: INR (₹) ·{' '}
+                    {invoice.gstIncludedInPrice === false
+                      ? `${invoice.gstRatePercent ?? 18}% GST added at checkout`
+                      : `Prices inclusive of ${invoice.gstRatePercent ?? 18}% GST`}
                   </span>
                 </div>
 
@@ -392,7 +395,7 @@ export const FullPageInvoice: React.FC<FullPageInvoiceProps> = ({
                       </div>
 
                       <div className="flex justify-between text-[#354B66]">
-                        <dt>Shipping Charges</dt>
+                        <dt>Shipping Charge</dt>
                         <dd className="font-semibold text-[#061B3A]">
                           {invoice.shippingAmount === 0
                             ? 'FREE (₹0.00)'
@@ -413,7 +416,11 @@ export const FullPageInvoice: React.FC<FullPageInvoiceProps> = ({
                           <dd className="font-mono">{formatMoney(invoice.taxableAmount)}</dd>
                         </div>
                         <div className="flex justify-between">
-                          <dt>GST / Applicable Taxes (18% · CGST 9% + SGST 9%)</dt>
+                          <dt>
+                            GST / Applicable Taxes ({invoice.gstRatePercent ?? 18}% · CGST{' '}
+                            {Number(((invoice.gstRatePercent ?? 18) / 2).toFixed(2))}% + SGST{' '}
+                            {Number(((invoice.gstRatePercent ?? 18) / 2).toFixed(2))}%)
+                          </dt>
                           <dd className="font-mono">{formatMoney(invoice.gstAmount)}</dd>
                         </div>
                         <div className="flex justify-between font-semibold text-emerald-700">

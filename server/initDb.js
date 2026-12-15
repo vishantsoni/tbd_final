@@ -164,14 +164,18 @@ export async function applyIncrementalMigrations(conn, dbName) {
     );
   }
 
-  // Ensure storefront homepage controls exist in store_settings
+  // Ensure storefront homepage & checkout controls exist in store_settings
   const hasStoreSettings = await tableExists(conn, dbName, 'store_settings');
   if (hasStoreSettings) {
     await conn.query(
       `INSERT IGNORE INTO store_settings (setting_key, setting_group, label, setting_value)
        VALUES
          ('hero_strip_mrp', 'Homepage', 'Hero Strip MRP (₹)', '270'),
-         ('homepage_featured_product_id', 'Homepage', 'Homepage Featured Product', 'coreaa-daily-vitality')`
+         ('homepage_featured_product_id', 'Homepage', 'Homepage Featured Product', 'coreaa-daily-vitality'),
+         ('shipping_charge', 'Checkout', 'Shipping Charge (₹)', '99'),
+         ('free_shipping_threshold', 'Checkout', 'Free Shipping Above (₹)', '1000'),
+         ('gst_included_in_price', 'Tax & GST', 'GST Included in Price', 'true'),
+         ('gst_rate_percent', 'Tax & GST', 'GST Rate (%)', '18')`
     );
   }
 

@@ -11,6 +11,10 @@ export const CartDrawer: React.FC = () => {
     setCartOpen,
     cartCount,
     cartSubtotal,
+    shippingCharge,
+    freeShippingThreshold,
+    gstIncludedInPrice,
+    gstRatePercent,
     updateCartQuantity,
     removeFromCart,
     setStoreRoute,
@@ -18,9 +22,20 @@ export const CartDrawer: React.FC = () => {
 
   if (!cartOpen) return null;
 
-  const freeShippingThreshold = 1000;
-  const remaining = Math.max(0, freeShippingThreshold - cartSubtotal);
-  const shippingFee = cartSubtotal === 0 || cartSubtotal >= freeShippingThreshold ? 0 : 99;
+  const hasThreshold = shippingCharge > 0 && freeShippingThreshold > 0;
+  const remaining = hasThreshold ? Math.max(0, freeShippingThreshold - cartSubtotal) : 0;
+  const shippingFee =
+    cartSubtotal === 0 ||
+    shippingCharge <= 0 ||
+    (freeShippingThreshold > 0 && cartSubtotal >= freeShippingThreshold)
+      ? 0
+      : shippingCharge;
+  const preTaxTotal = cartSubtotal + shippingFee;
+  const extraGstAmount =
+    !gstIncludedInPrice && gstRatePercent > 0
+      ? Number(((preTaxTotal * gstRatePercent) / 100).toFixed(2))
+      : 0;
+  const drawerGrandTotal = Number((preTaxTotal + extraGstAmount).toFixed(2));
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -54,20 +69,28 @@ export const CartDrawer: React.FC = () => {
         <div className="px-6 py-3.5 bg-[#F5F7FA] border-b border-[#D8E2EA]">
           <div className="flex items-center justify-between text-xs font-medium text-[#061B3A] mb-2">
             <span>
-              {remaining === 0 && cartSubtotal > 0
-                ? 'Free cold-chain express shipping unlocked'
-                : `Add ${formatINR(remaining)} more for free express shipping`}
+              {shippingCharge <= 0
+                ? 'Free shipping applied on all orders'
+                : !hasThreshold
+                ? `Standard shipping charge: ${formatINR(shippingCharge)}`
+                : remaining === 0 && cartSubtotal > 0
+                ? 'Free shipping unlocked'
+                : `Add ${formatINR(remaining)} more for free shipping`}
             </span>
-            <span className="tabular-nums text-[#075CA8]">
-              {Math.min(100, Math.round((cartSubtotal / freeShippingThreshold) * 100))}%
-            </span>
+            {hasThreshold && (
+              <span className="tabular-nums text-[#075CA8]">
+                {Math.min(100, Math.round((cartSubtotal / freeShippingThreshold) * 100))}%
+              </span>
+            )}
           </div>
-          <div className="h-1.5 w-full rounded-full bg-[#D8E2EA] overflow-hidden">
-            <div
-              className="h-full bg-[#075CA8] rounded-full transition-all duration-300"
-              style={{ width: `${Math.min(100, (cartSubtotal / freeShippingThreshold) * 100)}%` }}
-            />
-          </div>
+          {hasThreshold && (
+            <div className="h-1.5 w-full rounded-full bg-[#D8E2EA] overflow-hidden">
+              <div
+                className="h-full bg-[#075CA8] rounded-full transition-all duration-300"
+                style={{ width: `${Math.min(100, (cartSubtotal / freeShippingThreshold) * 100)}%` }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Cart Items */}
@@ -164,10 +187,10 @@ export const CartDrawer: React.FC = () => {
                 <ShieldCheck className="w-5 h-5 text-[#075CA8] shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs font-semibold text-[#075CA8]">
-                    Temperature-Controlled Cold Chain
+                    Verified 24-Hour Dispatch
                   </p>
                   <p className="text-xs text-[#414751] mt-0.5">
-                    Direct pharmaceutical dispatch within 24 hours with batch COA verification.
+                    Sealed nutraceutical dispatch within 24 hours with batch COA verification.
                   </p>
                 </div>
               </div>
@@ -186,14 +209,27 @@ export const CartDrawer: React.FC = () => {
                 </span>
               </div>
               <div className="flex justify-between text-[#414751]">
-                <span>Cold-Chain Courier</span>
+                <span>Shipping Charge</span>
                 <span className="font-semibold text-[#075CA8] tabular-nums">
                   {shippingFee === 0 ? 'FREE' : formatINR(shippingFee)}
                 </span>
               </div>
+              {!gstIncludedInPrice && gstRatePercent > 0 ? (
+                <div className="flex justify-between text-xs text-[#414751]">
+                  <span>GST ({gstRatePercent}%)</span>
+                  <span className="font-medium text-[#061B3A] tabular-nums">
+                    +{formatINR(extraGstAmount)}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex justify-between text-xs text-[#5A6C82]">
+                  <span>GST ({gstRatePercent}%)</span>
+                  <span>Included in price</span>
+                </div>
+              )}
               <div className="flex justify-between pt-2.5 border-t border-[#D8E2EA] font-display text-base font-bold text-[#061B3A]">
                 <span>Total Due</span>
-                <span className="tabular-nums">{formatINR(cartSubtotal + shippingFee)}</span>
+                <span className="tabular-nums">{formatINR(drawerGrandTotal)}</span>
               </div>
             </div>
 

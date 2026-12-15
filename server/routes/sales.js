@@ -110,10 +110,20 @@ export async function buildEnrichedOrderDetail(orderId) {
   const otherCharges = Number(o.other_charges || 0);
   const grandTotal = Number(o.total_amount || 0);
 
+  const parsedGstRate = Number(settings.gst_rate_percent);
+  const gstRatePercent =
+    Number.isFinite(parsedGstRate) && parsedGstRate >= 0 && parsedGstRate <= 100
+      ? parsedGstRate
+      : 18;
+  const gstIncludedRaw = String(settings.gst_included_in_price ?? 'true').trim().toLowerCase();
+  const gstIncludedInPrice = gstIncludedRaw !== 'false' && gstIncludedRaw !== '0';
+
   const inv = invoices[0] || null;
   const taxableAmount = inv
     ? Number(inv.taxable_value)
-    : Number((grandTotal / 1.18).toFixed(2));
+    : gstRatePercent > 0
+    ? Number((grandTotal / (1 + gstRatePercent / 100)).toFixed(2))
+    : grandTotal;
   const gstAmount = inv
     ? Number(inv.gst_amount)
     : Number((grandTotal - taxableAmount).toFixed(2));
@@ -168,6 +178,8 @@ export async function buildEnrichedOrderDetail(orderId) {
     otherCharges,
     taxableAmount,
     gstAmount,
+    gstRatePercent,
+    gstIncludedInPrice,
     totalSavings,
     amount: grandTotal,
     amountPaid,

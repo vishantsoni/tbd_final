@@ -30,6 +30,10 @@ interface StoreContextValue {
   categories: Array<{ id: number; name: string; slug: string }>;
   heroStripMrp: number;
   homepageFeaturedProductId: string;
+  shippingCharge: number;
+  freeShippingThreshold: number;
+  gstIncludedInPrice: boolean;
+  gstRatePercent: number;
   updateHomepageSettings: (payload: {
     heroStripMrp?: number;
     homepageFeaturedProductId?: string;
@@ -158,6 +162,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [heroStripMrp, setHeroStripMrp] = useState<number>(270);
   const [homepageFeaturedProductId, setHomepageFeaturedProductId] =
     useState<string>('coreaa-daily-vitality');
+  const [shippingCharge, setShippingCharge] = useState<number>(99);
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(1000);
+  const [gstIncludedInPrice, setGstIncludedInPrice] = useState<boolean>(true);
+  const [gstRatePercent, setGstRatePercent] = useState<number>(18);
   const [cart, setCart] = useState<CartItem[]>(INITIAL_CART);
   const [cartOpen, setCartOpen] = useState<boolean>(false);
   const [wishlist, setWishlist] = useState<string[]>(['coreaa-daily-vitality']);
@@ -205,6 +213,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         if (publicSettings.homepageFeaturedProductId) {
           setHomepageFeaturedProductId(publicSettings.homepageFeaturedProductId);
+        }
+        if (Number.isFinite(publicSettings.shippingCharge) && publicSettings.shippingCharge >= 0) {
+          setShippingCharge(publicSettings.shippingCharge);
+        }
+        if (
+          Number.isFinite(publicSettings.freeShippingThreshold) &&
+          publicSettings.freeShippingThreshold >= 0
+        ) {
+          setFreeShippingThreshold(publicSettings.freeShippingThreshold);
+        }
+        if (typeof publicSettings.gstIncludedInPrice === 'boolean') {
+          setGstIncludedInPrice(publicSettings.gstIncludedInPrice);
+        }
+        if (
+          Number.isFinite(publicSettings.gstRatePercent) &&
+          publicSettings.gstRatePercent >= 0 &&
+          publicSettings.gstRatePercent <= 100
+        ) {
+          setGstRatePercent(publicSettings.gstRatePercent);
         }
       }
     } catch (err) {
@@ -560,6 +587,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     categories,
     heroStripMrp,
     homepageFeaturedProductId,
+    shippingCharge,
+    freeShippingThreshold,
+    gstIncludedInPrice,
+    gstRatePercent,
     updateHomepageSettings,
     addProduct,
     updateProduct,

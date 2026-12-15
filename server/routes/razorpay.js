@@ -7,8 +7,55 @@ import { buildEnrichedOrderDetail } from './sales.js';
 
 const router = express.Router();
 
-const FREE_SHIPPING_THRESHOLD = 1000;
-const STANDARD_SHIPPING_FEE = 99;
+const DEFAULT_FREE_SHIPPING_THRESHOLD = 1000;
+const DEFAULT_SHIPPING_CHARGE = 99;
+const DEFAULT_GST_RATE = 18;
+
+async function getCheckoutPricingConfig() {
+  try {
+    const rows = await query(
+      `SELECT setting_key, setting_value
+       FROM store_settings
+       WHERE setting_key IN (
+         'shipping_charge',
+         'free_shipping_threshold',
+         'gst_included_in_price',
+         'gst_rate_percent'
+       )`
+    );
+    const map = {};
+    for (const r of rows) {
+      map[r.setting_key] = r.setting_value;
+    }
+    const shippingCharge = Number(map.shipping_charge);
+    const freeShippingThreshold = Number(map.free_shipping_threshold);
+    const gstRatePercent = Number(map.gst_rate_percent);
+    const gstIncludedRaw = String(map.gst_included_in_price ?? 'true').trim().toLowerCase();
+
+    return {
+      shippingCharge:
+        Number.isFinite(shippingCharge) && shippingCharge >= 0
+          ? shippingCharge
+          : DEFAULT_SHIPPING_CHARGE,
+      freeShippingThreshold:
+        Number.isFinite(freeShippingThreshold) && freeShippingThreshold >= 0
+          ? freeShippingThreshold
+          : DEFAULT_FREE_SHIPPING_THRESHOLD,
+      gstIncludedInPrice: gstIncludedRaw !== 'false' && gstIncludedRaw !== '0',
+      gstRatePercent:
+        Number.isFinite(gstRatePercent) && gstRatePercent >= 0 && gstRatePercent <= 100
+          ? gstRatePercent
+          : DEFAULT_GST_RATE,
+    };
+  } catch {
+    return {
+      shippingCharge: DEFAULT_SHIPPING_CHARGE,
+      freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD,
+      gstIncludedInPrice: true,
+      gstRatePercent: DEFAULT_GST_RATE,
+    };
+  }
+}
 
 // Authoritative server-side definitions for storefront companion add-ons
 const ADDON_CATALOG = {
@@ -253,16 +300,39 @@ router.post('/payments/razorpay/create-order', async (req, res) => {
       }
     }
 
+    const pricingConfig = await getCheckoutPricingConfig();
     const shippingAmount =
-      saleSubtotal === 0 || saleSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+      saleSubtotal === 0 ||
+      pricingConfig.shippingCharge <= 0 ||
+      (pricingConfig.freeShippingThreshold > 0 && saleSubtotal >= pricingConfig.freeShippingThreshold)
+        ? 0
+        : pricingConfig.shippingCharge;
     const otherCharges = 0;
-    const grandTotal = Math.max(
-      1,
+    const preTaxBase = Math.max(
+      0,
       Number((saleSubtotal - couponDiscount + shippingAmount + otherCharges).toFixed(2))
     );
+
+    let taxableValue = preTaxBase;
+    let gstAmount = 0;
+    let grandTotal = Math.max(1, preTaxBase);
+
+    if (pricingConfig.gstIncludedInPrice) {
+      grandTotal = Math.max(1, preTaxBase);
+      taxableValue =
+        pricingConfig.gstRatePercent > 0
+          ? Number((grandTotal / (1 + pricingConfig.gstRatePercent / 100)).toFixed(2))
+          : grandTotal;
+      gstAmount = Number((grandTotal - taxableValue).toFixed(2));
+    } else {
+      taxableValue = preTaxBase;
+      gstAmount =
+        pricingConfig.gstRatePercent > 0
+          ? Number(((taxableValue * pricingConfig.gstRatePercent) / 100).toFixed(2))
+          : 0;
+      grandTotal = Math.max(1, Number((taxableValue + gstAmount).toFixed(2)));
+    }
     const amountPaise = Math.round(grandTotal * 100);
-    const taxableValue = Number((grandTotal / 1.18).toFixed(2));
-    const gstAmount = Number((grandTotal - taxableValue).toFixed(2));
 
     // Generate unique Order ID before calling Razorpay so receipt maps 1:1
     const countRows = await query('SELECT COUNT(*) AS cnt FROM orders');
@@ -412,6 +482,8 @@ router.post('/payments/razorpay/create-order', async (req, res) => {
         otherCharges,
         taxableValue,
         gstAmount,
+        gstRatePercent: pricingConfig.gstRatePercent,
+        gstIncludedInPrice: pricingConfig.gstIncludedInPrice,
         totalSavings: Number((productDiscount + couponDiscount).toFixed(2)),
         grandTotal,
       },
