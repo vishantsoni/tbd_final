@@ -75,22 +75,6 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-const INITIAL_CART: CartItem[] = [
-  {
-    id: 'coreaa-daily-vitality-sub',
-    productId: 'coreaa-daily-vitality',
-    name: 'COREAA™ Daily Vitality',
-    subtitle: 'Advance Balanced Wellness Formula',
-    packSize: '1 × 10 Coated Tablets',
-    image: STUDIO_MEDIA.coreaaBoxPrimary,
-    unitPrice: 499,
-    regularPrice: 599,
-    quantity: 1,
-    isSubscription: true,
-    cadenceDays: 30,
-  },
-];
-
 function hydrateProductMedia(list: Product[]): Product[] {
   return list.map((p) => {
     if (p.id === 'coreaa-daily-vitality' && p.image === '/images/coreaa-box-1.png') {
@@ -166,9 +150,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(1000);
   const [gstIncludedInPrice, setGstIncludedInPrice] = useState<boolean>(true);
   const [gstRatePercent, setGstRatePercent] = useState<number>(18);
-  const [cart, setCart] = useState<CartItem[]>(INITIAL_CART);
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState<boolean>(false);
-  const [wishlist, setWishlist] = useState<string[]>(['coreaa-daily-vitality']);
+  const [wishlist, setWishlist] = useState<string[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
