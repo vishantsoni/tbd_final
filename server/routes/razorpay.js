@@ -209,19 +209,15 @@ router.post('/payments/razorpay/create-order', async (req, res) => {
         if (prodRows.length) {
           const p = prodRows[0];
           const regularPrice = Number(p.regular_price || p.sale_price || 0);
-          const salePrice = Number(p.sale_price || regularPrice);
+          const salePrice = Number(p.sale_price || 0) > 0 ? Number(p.sale_price) : regularPrice;
           const subPrice =
-            p.subscription_price != null
+            p.subscription_price != null && Number(p.subscription_price) > 0
               ? Number(p.subscription_price)
               : Math.round(salePrice * 0.85);
 
           // Match storefront pricing logic exactly:
-          // COREAA one-time = regularPrice (599), subscription = subscriptionPrice (499)
-          const unitPrice = isSub
-            ? subPrice
-            : p.id === 'coreaa-daily-vitality'
-            ? regularPrice
-            : salePrice;
+          // One-time purchase = salePrice (or regularPrice if no salePrice); subscription = subscriptionPrice
+          const unitPrice = isSub ? subPrice : salePrice;
           const originalUnitPrice = Math.max(regularPrice, unitPrice);
           const lineTotal = Number((unitPrice * qty).toFixed(2));
           const discountAmount = Math.max(

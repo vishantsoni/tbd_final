@@ -114,9 +114,12 @@ export const CartPage: React.FC = () => {
   } = useStore();
 
   const [promoInput, setPromoInput] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountAmount: number } | null>(
-    null
-  );
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    discountType: 'percent' | 'fixed';
+    discountValue: number;
+    minOrderAmount: number;
+  } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
 
   const [customerName, setCustomerName] = useState('');
@@ -147,7 +150,15 @@ export const CartPage: React.FC = () => {
     [cart]
   );
   const productSavings = Math.max(0, originalSubtotal - cartSubtotal);
-  const discount = appliedPromo ? appliedPromo.discountAmount : 0;
+  const promoEligible = Boolean(
+    appliedPromo && cartSubtotal >= appliedPromo.minOrderAmount
+  );
+  const discount =
+    appliedPromo && promoEligible
+      ? appliedPromo.discountType === 'percent'
+        ? Math.round((cartSubtotal * appliedPromo.discountValue) / 100)
+        : Math.min(cartSubtotal, appliedPromo.discountValue)
+      : 0;
   const hasFreeThreshold = shippingCharge > 0 && freeShippingThreshold > 0;
   const shippingFee =
     cartSubtotal === 0 ||
@@ -182,7 +193,12 @@ export const CartPage: React.FC = () => {
     if (!code) return;
     try {
       const res = await api.validateCoupon(code, cartSubtotal);
-      setAppliedPromo({ code: res.code, discountAmount: res.discountAmount });
+      setAppliedPromo({
+        code: res.code,
+        discountType: res.discountType,
+        discountValue: res.discountValue,
+        minOrderAmount: res.minOrderAmount,
+      });
       setPromoError(null);
       showToast(`Promo code ${res.code} verified — ${formatINR(res.discountAmount)} off`);
     } catch (err) {
@@ -693,8 +709,16 @@ export const CartPage: React.FC = () => {
                 </form>
                 {promoError && <p className="text-xs text-[#B45309]">{promoError}</p>}
                 {appliedPromo && (
-                  <p className="text-xs font-medium text-[#075CA8]">
-                    Code {appliedPromo.code} active — {formatINR(appliedPromo.discountAmount)} savings applied.
+                  <p
+                    className={`text-xs font-medium ${
+                      promoEligible ? 'text-[#075CA8]' : 'text-[#B45309]'
+                    }`}
+                  >
+                    {promoEligible
+                      ? `Code ${appliedPromo.code} active — ${formatINR(discount)} savings applied.`
+                      : `Code ${appliedPromo.code} requires minimum subtotal of ${formatINR(
+                          appliedPromo.minOrderAmount
+                        )}.`}
                   </p>
                 )}
 

@@ -396,11 +396,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const isSub = options?.isSubscription ?? false;
     const cadence = options?.cadenceDays ?? 30;
     const lineId = `${product.id}-${isSub ? `sub-${cadence}` : 'once'}`;
+    const oneTimePrice = product.salePrice > 0 ? product.salePrice : product.regularPrice;
     const unitPrice = isSub
-      ? product.subscriptionPrice ?? Math.round(product.salePrice * 0.85)
-      : product.salePrice > 0
-      ? product.salePrice
-      : product.regularPrice;
+      ? product.subscriptionPrice != null && product.subscriptionPrice > 0
+        ? product.subscriptionPrice
+        : Math.round(oneTimePrice * 0.85)
+      : oneTimePrice;
 
     setCart((prev) => {
       const existing = prev.find((item) => item.id === lineId);
@@ -472,15 +473,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       prev.map((item) => {
         if (item.id !== id) return item;
         const nextSub = !item.isSubscription;
-        const nextPrice = nextSub
-          ? Math.round(item.regularPrice * 0.85)
-          : item.productId === 'coreaa-daily-vitality'
-          ? 599
-          : item.regularPrice;
+        const prod = products.find((p) => p.id === item.productId);
+        const baseRegular = prod?.regularPrice ?? item.regularPrice;
+        const baseSale =
+          prod && prod.salePrice > 0 ? prod.salePrice : baseRegular;
+        const baseSub =
+          prod?.subscriptionPrice != null && prod.subscriptionPrice > 0
+            ? prod.subscriptionPrice
+            : Math.round(baseSale * 0.85);
         return {
           ...item,
+          regularPrice: baseRegular,
           isSubscription: nextSub,
-          unitPrice: item.productId === 'coreaa-daily-vitality' ? (nextSub ? 499 : 599) : nextPrice,
+          unitPrice: nextSub ? baseSub : baseSale,
         };
       })
     );

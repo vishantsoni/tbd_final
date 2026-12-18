@@ -381,7 +381,7 @@ export const ProductsPage: React.FC = () => {
                               onClick={() =>
                                 addToCart(product, {
                                   quantity: 1,
-                                  isSubscription: Boolean(product.subscriptionPrice),
+                                  isSubscription: false,
                                   cadenceDays: 30,
                                 })
                               }
@@ -548,9 +548,9 @@ export const ProductsPage: React.FC = () => {
                     </div>
                     <span className="font-display text-lg font-bold text-[#061B3A] tabular-nums">
                       {formatINR(
-                        activeProduct.id === 'coreaa-daily-vitality'
-                          ? activeProduct.regularPrice
-                          : activeProduct.salePrice
+                        activeProduct.salePrice > 0
+                          ? activeProduct.salePrice
+                          : activeProduct.regularPrice
                       )}
                     </span>
                   </button>

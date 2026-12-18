@@ -36,7 +36,14 @@ router.post('/coupons/validate', async (req, res) => {
       c.discount_type === 'percent'
         ? Math.round((subtotal * Number(c.discount_value)) / 100)
         : Math.min(subtotal, Number(c.discount_value));
-    res.json({ valid: true, code: c.code, discountType: c.discount_type, discountValue: Number(c.discount_value), discountAmount });
+    res.json({
+      valid: true,
+      code: c.code,
+      discountType: c.discount_type,
+      discountValue: Number(c.discount_value),
+      minOrderAmount: Number(c.min_order_amount || 0),
+      discountAmount,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

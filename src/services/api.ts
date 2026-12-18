@@ -296,7 +296,14 @@ export const api = {
   deleteCoupon: (id: number) =>
     request<{ deleted: boolean }>(`/api/coupons/${id}`, { method: 'DELETE' }, true),
   validateCoupon: (code: string, subtotal: number) =>
-    request<{ valid: boolean; code: string; discountAmount: number }>('/api/coupons/validate', {
+    request<{
+      valid: boolean;
+      code: string;
+      discountType: 'percent' | 'fixed';
+      discountValue: number;
+      minOrderAmount: number;
+      discountAmount: number;
+    }>('/api/coupons/validate', {
       method: 'POST',
       body: JSON.stringify({ code, subtotal }),
     }),
