@@ -15,7 +15,7 @@ server/.env.*
 !.env.example
 !server/.env.example
 rzp-key.csv
-
+*.zip
 # AI Studio temporary artifacts
 .aistudio/
 

@@ -2,6 +2,7 @@
 node_modules
 .next
 dist
+src/pages
 .env
 .env.*
 server/.env
