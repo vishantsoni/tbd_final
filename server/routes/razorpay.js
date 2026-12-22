@@ -4,6 +4,7 @@ import { query, withTransaction } from '../db.js';
 import { ensureRazorpayInvoiceSchema } from '../initDb.js';
 import { logActivity } from '../utils/logger.js';
 import { buildEnrichedOrderDetail } from './sales.js';
+import { normalizeAttributionSource, sanitizeTrackingText } from './analytics.js';
 
 const router = express.Router();
 
@@ -154,6 +155,7 @@ router.post('/payments/razorpay/create-order', async (req, res) => {
       orderNotes = '',
       couponCode = null,
       items = [],
+      attribution = null,
     } = req.body || {};
 
     const cleanName = String(customerName || '').trim();
@@ -163,6 +165,28 @@ router.post('/payments/razorpay/create-order', async (req, res) => {
     const cleanBilling = String(billingAddress || '').trim() || `${cleanCity}, India`;
     const cleanShipping = String(shippingAddress || '').trim() || cleanBilling;
     const cleanNotes = String(orderNotes || '').trim() || null;
+
+    const attr = attribution && typeof attribution === 'object' ? attribution : {};
+    const attrReferrer = sanitizeTrackingText(attr.referrer, 500);
+    const attrFbclid = sanitizeTrackingText(attr.fbclid, 255);
+    const attrGclid = sanitizeTrackingText(attr.gclid, 255);
+    const attrIgshid = sanitizeTrackingText(attr.igshid, 120);
+    const attrSource = normalizeAttributionSource({
+      utmSource: attr.utmSource,
+      fbclid: attrFbclid,
+      gclid: attrGclid,
+      igshid: attrIgshid,
+      referrer: attrReferrer,
+    });
+    const attrMedium = sanitizeTrackingText(
+      attr.utmMedium || (attrFbclid || attrGclid ? 'paid_social_or_cpc' : null),
+      80
+    );
+    const attrCampaign = sanitizeTrackingText(attr.utmCampaign, 160);
+    const attrContent = sanitizeTrackingText(attr.utmContent, 160);
+    const attrTerm = sanitizeTrackingText(attr.utmTerm, 160);
+    const attrLandingPage = sanitizeTrackingText(attr.landingPage, 500);
+    const attrSessionId = sanitizeTrackingText(attr.sessionId, 64);
 
     if (!cleanName || !cleanEmail || !cleanCity) {
       return res.status(400).json({ error: 'Patient name, email, and city are required.' });
@@ -388,8 +412,10 @@ router.post('/payments/razorpay/create-order', async (req, res) => {
           coupon_code, original_subtotal, product_discount, subtotal, discount_amount,
           shipping_amount, other_charges, total_amount,
           payment_method, payment_status, fulfillment_status,
-          razorpay_order_id, order_date_label
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Razorpay', 'Pending', 'Pending', ?, ?)`,
+          razorpay_order_id, order_date_label,
+          utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+          fbclid, gclid, referrer, landing_page, session_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Razorpay', 'Pending', 'Pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           orderId,
           customerId,
@@ -410,6 +436,16 @@ router.post('/payments/razorpay/create-order', async (req, res) => {
           grandTotal,
           rzpOrder.id,
           dateLabel,
+          attrSource,
+          attrMedium,
+          attrCampaign,
+          attrContent,
+          attrTerm,
+          attrFbclid,
+          attrGclid,
+          attrReferrer,
+          attrLandingPage,
+          attrSessionId,
         ]
       );
 

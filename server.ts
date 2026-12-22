@@ -1,7 +1,7 @@
 import express from 'express';
+import next from 'next';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
 import { mountApiRoutes } from './server/app.js';
 import { testConnection } from './server/db.js';
 import { ensureRazorpayInvoiceSchema } from './server/initDb.js';
@@ -12,24 +12,26 @@ const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer() {
-  const app = express();
+  const nextApp = next({
+    dev: !isProduction,
+    dir: __dirname,
+    hostname: '0.0.0.0',
+    port: PORT,
+  });
+  const handle = nextApp.getRequestHandler();
 
-  // Mount all Node.js + MySQL /api/* routes
+  await nextApp.prepare();
+
+  const app = express();
+  app.set('trust proxy', 1);
+
+  // Mount all Node.js + MySQL /api/* routes, /robots.txt, and /sitemap.xml first
   mountApiRoutes(app);
 
-  if (!isProduction) {
-    const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
-  }
+  // Hand all storefront, admin, and /_next/* requests to Next.js 15
+  app.use((req, res) => {
+    return handle(req, res);
+  });
 
   app.listen(PORT, '0.0.0.0', async () => {
     const dbStatus = await testConnection();
@@ -37,11 +39,16 @@ async function startServer() {
       try {
         await ensureRazorpayInvoiceSchema();
       } catch (migErr) {
-        console.error('[TBD Wellness] Schema migration warning:', migErr instanceof Error ? migErr.message : migErr);
+        console.error(
+          '[TBD Wellness] Schema migration warning:',
+          migErr instanceof Error ? migErr.message : migErr
+        );
       }
     }
     console.log(
-      `[TBD Wellness] Server listening on http://0.0.0.0:${PORT} | MySQL: ${
+      `[TBD Wellness] Next.js + Express server listening on http://0.0.0.0:${PORT} (${
+        isProduction ? 'production' : 'development'
+      }) | MySQL: ${
         dbStatus.connected ? `connected (${dbStatus.database})` : `offline (${dbStatus.error})`
       }`
     );

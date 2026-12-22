@@ -105,7 +105,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
           'Browse lab-tested nutraceuticals including COREAA™ Daily Vitality, standardized botanicals, and cellular nutrition strips with full milligram transparency.',
         keywords:
           'TBD Wellness products, COREAA Daily Vitality, daily multivitamin India, L-Arginine Ashwagandha tablets, Aluminium Foil Strip supplement',
-        canonicalPath: '/?view=products',
+        canonicalPath: '/products',
         type: 'website',
         jsonLd: {
           '@context': 'https://schema.org',
@@ -113,7 +113,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
           name: 'TBD Wellness Clinical Formulations',
           description:
             'Third-party ISO 17025 lab-verified daily nutraceutical formulations by TBD Wellness.',
-          url: `${origin}/?view=products`,
+          url: `${origin}/products`,
         },
       };
     case 'about':
@@ -123,7 +123,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
           'Learn how TBD Wellness engineers COREAA™ with disclosed clinical dosages, ISO 17025 batch COAs, and moisture-sealed Aluminium Foil Strip packaging.',
         keywords:
           'About TBD Wellness, ISO 17025 nutraceutical testing, supplement batch COA, Aluminium Foil Strip tablets, clinical formulation',
-        canonicalPath: '/?view=about',
+        canonicalPath: '/about',
         image: '/assets/aistudio/coreaa_11_compounds_hd.webp',
         type: 'website',
         jsonLd: {
@@ -132,7 +132,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
           name: 'About TBD Wellness',
           description:
             'Clinical narrative, formulation standards, and ISO 17025 laboratory assay verification at TBD Wellness.',
-          url: `${origin}/?view=about`,
+          url: `${origin}/about`,
         },
       };
     case 'journal':
@@ -142,7 +142,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
           'Read evidence-based essays, ingredient breakdowns, and wellness research articles from the TBD Wellness clinical formulation team.',
         keywords:
           'TBD Wellness blog, nutrition journal, bioavailability science, Ashwagandha research, L-Citrulline Astaxanthin guide, wellness articles',
-        canonicalPath: '/?view=journal',
+        canonicalPath: '/journal',
         image: '/assets/aistudio/coreaa_daily_strip_hd.webp',
         type: 'website',
         jsonLd: {
@@ -151,7 +151,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
           name: 'TBD Wellness Journal & Blog',
           description:
             'Evidence-based clinical nutrition essays, ingredient dossiers, and daily vitality research.',
-          url: `${origin}/?view=journal`,
+          url: `${origin}/journal`,
           publisher: {
             '@type': 'Organization',
             name: SITE_NAME,
@@ -165,7 +165,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
           'Explore 3,420+ verified reviews for COREAA™ Daily Vitality and TBD Wellness formulations with batch-linked authenticity.',
         keywords:
           'COREAA Daily Vitality reviews, TBD Wellness customer feedback, verified supplement reviews India',
-        canonicalPath: '/?view=reviews',
+        canonicalPath: '/reviews',
         type: 'website',
       };
     case 'cart':
@@ -173,7 +173,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
         title: 'Shopping Bag & Express Checkout | TBD Wellness',
         description:
           'Review your TBD Wellness cart and complete secure Razorpay checkout with 24-hour cold-chain Pan-India dispatch.',
-        canonicalPath: '/?view=cart',
+        canonicalPath: '/cart',
         type: 'website',
       };
     case 'hepatox-a':
@@ -183,7 +183,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
           'Shop HEPATOX-A Liver Health Support by TBD Wellness at ₹290 (MRP ₹340)—12 herbal & nutrient compounds including Milk Thistle 80%, NAC, Curcumin 95%, and Choline in an Aluminium Foil Strip.',
         keywords:
           'HEPATOX-A, liver health support tablets, Milk Thistle NAC Curcumin, fatty liver supplement India, TBD Wellness HEPATOX-A',
-        canonicalPath: '/?view=hepatox-a',
+        canonicalPath: '/hepatox-a',
         image: '/assets/aistudio/hepatox_a_hero_studio.webp',
         type: 'product',
         jsonLd: {
@@ -200,7 +200,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
             priceCurrency: 'INR',
             price: '290',
             availability: 'https://schema.org/InStock',
-            url: `${origin}/?view=hepatox-a`,
+            url: `${origin}/hepatox-a`,
           },
           aggregateRating: {
             '@type': 'AggregateRating',
@@ -257,7 +257,7 @@ export function getStoreRouteSeo(route: StoreRoute, heroPrice = 270): SeoConfig 
 export function getArticleSeo(article: JournalArticle): SeoConfig {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const slug = article.slug || article.id;
-  const canonicalPath = `/?view=journal&article=${encodeURIComponent(slug)}`;
+  const canonicalPath = `/journal?article=${encodeURIComponent(slug)}`;
   const metaTitle = article.metaTitle?.trim() || `${article.title} | TBD Wellness Journal`;
   const metaDescription = article.metaDescription?.trim() || article.excerpt;
 

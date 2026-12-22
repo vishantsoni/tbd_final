@@ -1,6 +1,15 @@
+'use client';
+
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { STUDIO_MEDIA } from '../data/catalog';
 import { api, getAdminToken, setAdminToken } from '../services/api';
+import {
+  initExternalTrackers,
+  logVisitOncePerSession,
+  trackAddToCart,
+  trackPageView,
+} from '../utils/tracking';
 import type {
   AdminRoute,
   CartItem,
@@ -12,6 +21,30 @@ import type {
   StoreRoute,
 } from '../types';
 
+const STORE_ROUTE_TO_PATH: Record<StoreRoute, string> = {
+  home: '/',
+  products: '/products',
+  about: '/about',
+  journal: '/journal',
+  reviews: '/reviews',
+  cart: '/cart',
+  'hepatox-a': '/hepatox-a',
+};
+
+function resolveRouteFromPathname(pathname: string | null): {
+  mode: 'store' | 'admin';
+  storeRoute: StoreRoute;
+} {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/admin' || clean.startsWith('/admin/')) {
+    return { mode: 'admin', storeRoute: 'home' };
+  }
+  const match = (Object.entries(STORE_ROUTE_TO_PATH) as Array<[StoreRoute, string]>).find(
+    ([, p]) => p === clean
+  );
+  return { mode: 'store', storeRoute: match ? match[0] : 'home' };
+}
+
 interface StoreContextValue {
   mode: 'store' | 'admin';
   storeRoute: StoreRoute;
@@ -21,7 +54,7 @@ interface StoreContextValue {
   setStoreRoute: (route: StoreRoute, options?: { articleSlug?: string }) => void;
   setAdminRoute: (route: AdminRoute) => void;
   enterAdmin: (targetRoute?: AdminRoute) => void;
-  loginAdmin: (email?: string, password?: string) => Promise<void>;
+  loginAdmin: (email: string, password: string, remember?: boolean) => Promise<void>;
   logoutAdmin: () => void;
   returnToStore: (route?: StoreRoute) => void;
   refreshCoreData: () => Promise<void>;
@@ -66,8 +99,12 @@ interface StoreContextValue {
   addReview: (review: Omit<ReviewItem, 'id' | 'initials' | 'date' | 'batchCode' | 'verified'>) => Promise<void>;
 
   orders: OrderRecord[];
+  binnedOrders: OrderRecord[];
   completeVerifiedOrder: (verifiedOrder: FullInvoiceData) => void;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  moveOrderToBin: (orderId: string) => Promise<void>;
+  restoreOrder: (orderId: string) => Promise<void>;
+  permanentlyDeleteOrder: (orderId: string) => Promise<void>;
 
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -111,30 +148,23 @@ function hydrateProductMedia(list: Product[]): Product[] {
   });
 }
 
-function getInitialStoreRoute(): StoreRoute {
-  if (typeof window === 'undefined') return 'home';
-  const params = new URLSearchParams(window.location.search);
-  const view = params.get('view');
-  const valid: StoreRoute[] = [
-    'home',
-    'products',
-    'about',
-    'journal',
-    'reviews',
-    'cart',
-    'hepatox-a',
-  ];
-  if (view && valid.includes(view as StoreRoute)) {
-    return view as StoreRoute;
-  }
-  return 'home';
-}
+const VALID_STORE_ROUTES: StoreRoute[] = [
+  'home',
+  'products',
+  'about',
+  'journal',
+  'reviews',
+  'cart',
+  'hepatox-a',
+];
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [mode, setMode] = useState<'store' | 'admin'>('store');
-  const [storeRoute, setStoreRouteState] = useState<StoreRoute>(getInitialStoreRoute);
+  const pathname = usePathname();
+  const initialLocation = resolveRouteFromPathname(pathname);
+  const [mode, setMode] = useState<'store' | 'admin'>(initialLocation.mode);
+  const [storeRoute, setStoreRouteState] = useState<StoreRoute>(initialLocation.storeRoute);
   const [adminRoute, setAdminRoute] = useState<AdminRoute>('dashboard');
-  const [adminAuthenticated, setAdminAuthenticated] = useState<boolean>(Boolean(getAdminToken()));
+  const [adminAuthenticated, setAdminAuthenticated] = useState<boolean>(false);
   const [adminProfile, setAdminProfile] = useState<{
     fullName: string;
     email: string;
@@ -155,6 +185,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [binnedOrders, setBinnedOrders] = useState<OrderRecord[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -164,20 +195,29 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }, 3400);
   }, []);
 
+  const refreshAdminOrders = useCallback(async () => {
+    try {
+      const [activeOrders, binOrders] = await Promise.all([
+        api.getOrders(),
+        api.getBinnedOrders(),
+      ]);
+      if (Array.isArray(activeOrders)) setOrders(activeOrders);
+      if (Array.isArray(binOrders)) setBinnedOrders(binOrders);
+    } catch {
+      // Unauthenticated or session expired
+    }
+  }, []);
+
   const refreshCoreData = useCallback(async () => {
     try {
-      const [dbProducts, dbOrders, dbReviews, dbCategories, publicSettings] = await Promise.all([
+      const [dbProducts, dbReviews, dbCategories, publicSettings] = await Promise.all([
         api.getProducts(),
-        api.getOrders(),
         api.getReviews(),
         api.getCategories(),
         api.getPublicSettings().catch(() => null),
       ]);
       if (Array.isArray(dbProducts)) {
         setProducts(hydrateProductMedia(dbProducts));
-      }
-      if (Array.isArray(dbOrders)) {
-        setOrders(dbOrders);
       }
       if (Array.isArray(dbReviews)) {
         setReviews(dbReviews);
@@ -217,6 +257,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ) {
           setGstRatePercent(publicSettings.gstRatePercent);
         }
+        const trackingConfig = {
+          metaPixelId: publicSettings.metaPixelId || '',
+          ga4MeasurementId: publicSettings.ga4MeasurementId || '',
+          trackingEnabled: publicSettings.trackingEnabled !== false,
+        };
+        initExternalTrackers(trackingConfig);
+        void logVisitOncePerSession(trackingConfig);
       }
     } catch (err) {
       console.error('[StoreContext] MySQL sync error:', err);
@@ -257,39 +304,56 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     void refreshCoreData();
-    const token = getAdminToken();
-    if (token) {
-      api
-        .me()
-        .then((res) => {
-          const a = res.admin as { full_name?: string; email?: string; role_name?: string };
-          setAdminAuthenticated(true);
-          setAdminProfile({
-            fullName: a.full_name || 'Executive Admin',
-            email: a.email || 'admin@tbdwellness.com',
-            roleName: a.role_name || 'Executive Super Admin',
-          });
-        })
-        .catch(() => {
-          setAdminToken(null);
-          setAdminAuthenticated(false);
+    // Clear any legacy localStorage token left from older builds
+    setAdminToken(getAdminToken());
+    // Restore session strictly from HttpOnly server cookie if present
+    api
+      .me()
+      .then((res) => {
+        const a = res.admin as { full_name?: string; email?: string; role_name?: string };
+        setAdminAuthenticated(true);
+        setAdminProfile({
+          fullName: a.full_name || 'Executive Admin',
+          email: a.email || '',
+          roleName: a.role_name || 'Executive Super Admin',
         });
+        void refreshAdminOrders();
+      })
+      .catch(() => {
+        setAdminToken(null);
+        setAdminAuthenticated(false);
+        setAdminProfile(null);
+        setOrders([]);
+        setBinnedOrders([]);
+      });
+  }, [refreshCoreData, refreshAdminOrders]);
+
+  useEffect(() => {
+    const loc = resolveRouteFromPathname(pathname);
+    if (typeof window !== 'undefined' && loc.mode === 'store' && loc.storeRoute === 'home') {
+      const params = new URLSearchParams(window.location.search);
+      const view = params.get('view');
+      if (view && VALID_STORE_ROUTES.includes(view as StoreRoute) && view !== 'home') {
+        setMode('store');
+        setStoreRouteState(view as StoreRoute);
+        return;
+      }
     }
-  }, [refreshCoreData]);
+    setMode(loc.mode);
+    if (loc.mode === 'store') {
+      setStoreRouteState(loc.storeRoute);
+    }
+  }, [pathname]);
 
   const syncStoreUrl = (route: StoreRoute, articleSlug?: string) => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
-    if (route === 'home') {
-      url.searchParams.delete('view');
-      url.searchParams.delete('article');
+    url.pathname = STORE_ROUTE_TO_PATH[route] || '/';
+    url.searchParams.delete('view');
+    if (route === 'journal' && articleSlug) {
+      url.searchParams.set('article', articleSlug);
     } else {
-      url.searchParams.set('view', route);
-      if (route === 'journal' && articleSlug) {
-        url.searchParams.set('article', articleSlug);
-      } else {
-        url.searchParams.delete('article');
-      }
+      url.searchParams.delete('article');
     }
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
   };
@@ -298,7 +362,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setMode('store');
     setStoreRouteState(route);
     syncStoreUrl(route, options?.articleSlug);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    trackPageView(STORE_ROUTE_TO_PATH[route] || '/');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const enterAdmin = (targetRoute?: AdminRoute) => {
@@ -306,11 +373,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setAdminRoute(targetRoute);
     }
     setMode('admin');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', '/admin');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
-  const loginAdmin = async (email = 'admin@tbdwellness.com', password = 'ClinicalVitality#2025') => {
-    const res = await api.login(email, password);
+  const loginAdmin = async (email: string, password: string, remember = false) => {
+    const res = await api.login(email, password, remember);
     setAdminToken(res.token);
     setAdminAuthenticated(true);
     setAdminProfile({
@@ -319,14 +389,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       roleName: res.admin.roleName,
     });
     setAdminRoute((prev) => (prev && prev !== 'dashboard' ? prev : 'dashboard'));
-    await refreshCoreData();
+    await Promise.all([refreshCoreData(), refreshAdminOrders()]);
     showToast(`Signed in as ${res.admin.fullName}`);
   };
 
   const logoutAdmin = () => {
+    void api.logout().catch(() => {});
     setAdminToken(null);
     setAdminAuthenticated(false);
     setAdminProfile(null);
+    setOrders([]);
+    setBinnedOrders([]);
     showToast('Signed out of Admin Portal');
   };
 
@@ -334,7 +407,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setMode('store');
     setStoreRouteState(route);
     syncStoreUrl(route);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const addProduct = async (product: Product) => {
@@ -431,6 +506,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (options?.openDrawer !== false) {
       setCartOpen(true);
     }
+    trackAddToCart({ id: product.id, name: product.name, price: unitPrice, quantity: qty });
     showToast(`Added ${product.name} to cart`);
   };
 
@@ -553,6 +629,52 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const moveOrderToBin = async (orderId: string) => {
+    try {
+      const res = await api.moveOrderToBin(orderId);
+      setOrders((prev) => {
+        const target = prev.find((o) => o.id === orderId);
+        if (target) {
+          setBinnedOrders((bin) => [
+            { ...target, deletedAt: res.deletedAt || new Date().toISOString(), deletedBy: res.deletedBy },
+            ...bin.filter((b) => b.id !== orderId),
+          ]);
+        }
+        return prev.filter((o) => o.id !== orderId);
+      });
+      showToast(`Order ${orderId} moved to Bin`);
+    } catch (err) {
+      showToast(`Failed to move order to Bin: ${(err as Error).message}`);
+    }
+  };
+
+  const restoreOrder = async (orderId: string) => {
+    try {
+      await api.restoreOrder(orderId);
+      setBinnedOrders((prev) => {
+        const target = prev.find((o) => o.id === orderId);
+        if (target) {
+          const restored: OrderRecord = { ...target, deletedAt: undefined, deletedBy: undefined };
+          setOrders((active) => [restored, ...active.filter((o) => o.id !== orderId)]);
+        }
+        return prev.filter((o) => o.id !== orderId);
+      });
+      showToast(`Order ${orderId} restored from Bin`);
+    } catch (err) {
+      showToast(`Failed to restore order: ${(err as Error).message}`);
+    }
+  };
+
+  const permanentlyDeleteOrder = async (orderId: string) => {
+    try {
+      await api.deleteOrder(orderId);
+      setBinnedOrders((prev) => prev.filter((o) => o.id !== orderId));
+      showToast(`Order ${orderId} permanently deleted`);
+    } catch (err) {
+      showToast(`Failed to permanently delete order: ${(err as Error).message}`);
+    }
+  };
+
   const cartCount = useMemo(() => cart.reduce((acc, item) => acc + item.quantity, 0), [cart]);
   const cartSubtotal = useMemo(
     () => cart.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0),
@@ -602,8 +724,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     reviews,
     addReview,
     orders,
+    binnedOrders,
     completeVerifiedOrder,
     updateOrderStatus,
+    moveOrderToBin,
+    restoreOrder,
+    permanentlyDeleteOrder,
     toastMessage,
     showToast,
   };

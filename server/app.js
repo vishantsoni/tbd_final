@@ -39,11 +39,11 @@ export function mountApiRoutes(app) {
       const today = new Date().toISOString().split('T')[0];
       const staticUrls = [
         { loc: `${baseUrl}/`, changefreq: 'daily', priority: '1.0' },
-        { loc: `${baseUrl}/?view=products`, changefreq: 'weekly', priority: '0.9' },
-        { loc: `${baseUrl}/?view=hepatox-a`, changefreq: 'weekly', priority: '0.95' },
-        { loc: `${baseUrl}/?view=about`, changefreq: 'monthly', priority: '0.8' },
-        { loc: `${baseUrl}/?view=journal`, changefreq: 'weekly', priority: '0.9' },
-        { loc: `${baseUrl}/?view=reviews`, changefreq: 'weekly', priority: '0.8' },
+        { loc: `${baseUrl}/products`, changefreq: 'weekly', priority: '0.9' },
+        { loc: `${baseUrl}/hepatox-a`, changefreq: 'weekly', priority: '0.95' },
+        { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: '0.8' },
+        { loc: `${baseUrl}/journal`, changefreq: 'weekly', priority: '0.9' },
+        { loc: `${baseUrl}/reviews`, changefreq: 'weekly', priority: '0.8' },
       ];
       let articleUrls = [];
       try {
@@ -51,7 +51,7 @@ export function mountApiRoutes(app) {
           "SELECT id, slug, created_at FROM journal_articles WHERE COALESCE(status, 'Published') = 'Published' ORDER BY created_at DESC"
         );
         articleUrls = articles.map((a) => ({
-          loc: `${baseUrl}/?view=journal&amp;article=${encodeURIComponent(a.slug || a.id)}`,
+          loc: `${baseUrl}/journal?article=${encodeURIComponent(a.slug || a.id)}`,
           lastmod: a.created_at ? new Date(a.created_at).toISOString().split('T')[0] : today,
           changefreq: 'monthly',
           priority: '0.75',

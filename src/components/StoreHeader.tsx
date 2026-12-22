@@ -4,26 +4,21 @@ import { useStore } from '../context/StoreContext';
 import { TbdLogo } from './TbdLogo';
 import type { StoreRoute } from '../types';
 
-const NAV_ITEMS: Array<{ label: string; route?: StoreRoute; isAdmin?: boolean }> = [
+const NAV_ITEMS: Array<{ label: string; route: StoreRoute }> = [
   { label: 'Home', route: 'home' },
   { label: 'Products', route: 'products' },
   { label: 'About', route: 'about' },
   { label: 'Journal & Blog', route: 'journal' },
   { label: 'Reviews', route: 'reviews' },
-  { label: 'Admin', isAdmin: true },
 ];
 
 export const StoreHeader: React.FC = () => {
-  const { storeRoute, setStoreRoute, enterAdmin, cartCount, setCartOpen } = useStore();
+  const { storeRoute, setStoreRoute, cartCount, setCartOpen } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleNavClick = (item: (typeof NAV_ITEMS)[number]) => {
     setMobileMenuOpen(false);
-    if (item.isAdmin) {
-      enterAdmin();
-    } else if (item.route) {
-      setStoreRoute(item.route);
-    }
+    setStoreRoute(item.route);
   };
 
   return (
@@ -46,7 +41,7 @@ export const StoreHeader: React.FC = () => {
             className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#414751]"
           >
             {NAV_ITEMS.map((item) => {
-              const active = !item.isAdmin && storeRoute === item.route;
+              const active = storeRoute === item.route;
               return (
                 <button
                   key={item.label}
@@ -113,7 +108,7 @@ export const StoreHeader: React.FC = () => {
               </div>
               <nav className="mt-5 flex flex-col gap-1">
                 {NAV_ITEMS.map((item) => {
-                  const active = !item.isAdmin && storeRoute === item.route;
+                  const active = storeRoute === item.route;
                   return (
                     <button
                       key={item.label}

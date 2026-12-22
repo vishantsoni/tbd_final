@@ -1,24 +1,22 @@
 import type { FullInvoiceData, JournalArticle, OrderRecord, OrderStatus, Product, ReviewItem } from '../types';
 
-const TOKEN_STORAGE_KEY = 'tbd_admin_jwt_token';
+// Keep bearer token strictly in JS memory (never stored in localStorage/sessionStorage).
+// Persistent sessions use the server-issued HttpOnly cookie automatically via credentials: 'include'.
+let inMemoryAdminToken: string | null = null;
 
 export function getAdminToken(): string | null {
-  try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return inMemoryAdminToken;
 }
 
 export function setAdminToken(token: string | null): void {
-  try {
-    if (token) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    } else {
-      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  inMemoryAdminToken = token;
+  // Clean up any legacy token left behind in localStorage from older versions
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem('tbd_admin_jwt_token');
+    } catch {
+      // ignore storage errors
     }
-  } catch {
-    // ignore storage errors in restricted iframes
   }
 }
 
@@ -29,6 +27,7 @@ async function request<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
     ...((options.headers as Record<string, string>) || {}),
   };
 
@@ -40,6 +39,7 @@ async function request<T>(
   const res = await fetch(path, {
     ...options,
     headers,
+    credentials: 'include',
   });
 
   const text = await res.text();
@@ -64,14 +64,16 @@ async function request<T>(
 export const api = {
   // Health & Auth
   health: () => request<{ ok: boolean; db: Record<string, unknown> }>('/api/health'),
-  login: (email: string, password: string) =>
+  login: (email: string, password: string, remember = false) =>
     request<{
       token: string;
       admin: { id: number; fullName: string; email: string; roleKey: string; roleName: string };
     }>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, remember }),
     }),
+  logout: () =>
+    request<{ loggedOut: boolean }>('/api/auth/logout', { method: 'POST' }),
   me: () => request<{ admin: Record<string, unknown> }>('/api/auth/me', {}, true),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<{ updated: boolean }>(
@@ -199,7 +201,13 @@ export const api = {
 
   // Sales
   getOrders: (status?: OrderStatus) =>
-    request<OrderRecord[]>(status ? `/api/orders?status=${encodeURIComponent(status)}` : '/api/orders'),
+    request<OrderRecord[]>(
+      status ? `/api/orders?status=${encodeURIComponent(status)}` : '/api/orders',
+      {},
+      true
+    ),
+  getBinnedOrders: () =>
+    request<OrderRecord[]>('/api/orders?bin=true', {}, true),
   getOrderDetail: (orderId: string) =>
     request<FullInvoiceData>(`/api/orders/${encodeURIComponent(orderId)}`, {}, true),
   getCustomerInvoice: (orderId: string, params: { email?: string; paymentId?: string }) => {
@@ -214,6 +222,18 @@ export const api = {
     request<{ id: string; status: OrderStatus }>(
       `/api/orders/${encodeURIComponent(orderId)}/status`,
       { method: 'PATCH', body: JSON.stringify({ status }) },
+      true
+    ),
+  moveOrderToBin: (orderId: string) =>
+    request<{ binned: boolean; id: string; deletedAt?: string; deletedBy?: string }>(
+      `/api/orders/${encodeURIComponent(orderId)}/bin`,
+      { method: 'POST' },
+      true
+    ),
+  restoreOrder: (orderId: string) =>
+    request<{ restored: boolean; id: string }>(
+      `/api/orders/${encodeURIComponent(orderId)}/restore`,
+      { method: 'POST' },
       true
     ),
   deleteOrder: (orderId: string) =>
@@ -538,6 +558,47 @@ export const api = {
     request<{ deleted: boolean }>(`/api/shipments/${id}`, { method: 'DELETE' }, true),
 
   // Analytics
+  getAttributionAnalytics: (days: number | 'all' = 30) =>
+    request<{
+      days: number | 'all';
+      summary: {
+        totalVisits: number;
+        uniqueSessions: number;
+        paidOrSocialVisits: number;
+        totalOrders: number;
+        trackedOrders: number;
+        totalRevenue: number;
+        conversionRate: number;
+      };
+      bySource: Array<{
+        source: string;
+        visits: number;
+        uniqueVisitors: number;
+        orders: number;
+        revenue: number;
+        conversionRate: number;
+      }>;
+      byCampaign: Array<{
+        source: string;
+        campaign: string;
+        medium: string;
+        visits: number;
+        uniqueVisitors: number;
+        orders: number;
+        revenue: number;
+      }>;
+      recentVisits: Array<{
+        id: number;
+        session_id: string;
+        utm_source: string;
+        utm_medium: string | null;
+        utm_campaign: string | null;
+        landing_page: string | null;
+        referrer: string | null;
+        device_type: string | null;
+        created_at: string;
+      }>;
+    }>(`/api/analytics/attribution?days=${encodeURIComponent(String(days))}`, {}, true),
   getSalesAnalytics: () => request<Record<string, unknown>>('/api/analytics/sales', {}, true),
   getProductAnalytics: () => request<Array<Record<string, unknown>>>('/api/analytics/products', {}, true),
   getCustomerAnalytics: () => request<Record<string, unknown>>('/api/analytics/customers', {}, true),
@@ -586,6 +647,9 @@ export const api = {
       freeShippingThreshold: number;
       gstIncludedInPrice: boolean;
       gstRatePercent: number;
+      metaPixelId?: string;
+      ga4MeasurementId?: string;
+      trackingEnabled?: boolean;
     }>('/api/settings/public'),
   getSettings: () => request<Array<Record<string, unknown>>>('/api/settings', {}, true),
   saveSettings: (settings: Array<Record<string, unknown>>) =>

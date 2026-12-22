@@ -19,17 +19,23 @@ import ingMakoiExtractImg from '../assets/images/ing_makoi_extract_1796982041437
 import ingKalmeghExtractImg from '../assets/images/ing_kalmegh_extract_1796982043066.jpg';
 import type { IngredientItem, JournalArticle, OrderRecord, Product, ReviewItem } from '../types';
 
+type StaticAsset = string | { src: string };
+
+function resolveAssetSrc(asset: StaticAsset): string {
+  return typeof asset === 'string' ? asset : asset.src;
+}
+
 export const STUDIO_MEDIA = {
-  coreaaBoxPrimary: coreaaDualCleanPackshotImg,
+  coreaaBoxPrimary: resolveAssetSrc(coreaaDualCleanPackshotImg),
   coreaaBoxSecondary: '/images/coreaa-box-2.png',
   coreaaBoxBack: '/images/coreaa-box-back.png',
-  heroStudioBg: heroPodiumReddishPillsImg,
-  heroDualShowcase: coreaaHeroDualStudioImg,
+  heroStudioBg: resolveAssetSrc(heroPodiumReddishPillsImg),
+  heroDualShowcase: resolveAssetSrc(coreaaHeroDualStudioImg),
   heroMobileBg: '/images/hero-mobile-bg.png',
-  mensFavor: mensFavorImg,
-  smartTracker: smartTrackerImg,
-  nadResveratrol: nadResveratrolImg,
-  clinicalLifestyle: coreaaCountertopLifestyleImg,
+  mensFavor: resolveAssetSrc(mensFavorImg),
+  smartTracker: resolveAssetSrc(smartTrackerImg),
+  nadResveratrol: resolveAssetSrc(nadResveratrolImg),
+  clinicalLifestyle: resolveAssetSrc(coreaaCountertopLifestyleImg),
   ingAshwagandha: '/images/ing-ashwagandha.png',
   ingAstaxanthin: '/images/ing-astaxanthin.png',
   ingLArginine: '/images/ing-l-arginine.png',
@@ -41,24 +47,24 @@ export const STUDIO_MEDIA = {
   ingPanaxGinseng: '/images/ing-panax-ginseng.png',
   ingPiperine: '/images/ing-piperine.png',
   ingTaurine: '/images/ing-taurine.png',
-  ingZinc: ingZincVialImg,
-  ingSelenium: ingSeleniumVialImg,
-  ingMagnesium: ingMagnesiumVialImg,
+  ingZinc: resolveAssetSrc(ingZincVialImg),
+  ingSelenium: resolveAssetSrc(ingSeleniumVialImg),
+  ingMagnesium: resolveAssetSrc(ingMagnesiumVialImg),
   coreaaElevenCompounds: '/assets/aistudio/coreaa_11_compounds_hd.webp',
   coreaaLabelDisclosure: '/assets/aistudio/coreaa_label_disclosure_hd.webp',
   coreaaDailyStripEditorial: '/assets/aistudio/coreaa_daily_strip_hd.webp',
   coreaaAfternoonRoutine: '/assets/aistudio/coreaa_afternoon_routine_hd.webp',
   coreaaStripPodium: '/assets/aistudio/WhatsApp_Image_2026-11-28_at_7.31.47_PM_345c3f73.jpeg',
-  empiricalTransparencyEditorial: coreaaEmpiricalTransparencyImg,
-  hepatoxHeroStudio: hepatoxHeroStudioImg,
-  hepatoxCleanPackshot: hepatoxCleanPackshotImg,
+  empiricalTransparencyEditorial: resolveAssetSrc(coreaaEmpiricalTransparencyImg),
+  hepatoxHeroStudio: resolveAssetSrc(hepatoxHeroStudioImg),
+  hepatoxCleanPackshot: resolveAssetSrc(hepatoxCleanPackshotImg),
   hepatoxBackLabel: '/assets/aistudio/hepatox_a_back_label.webp',
-  ingMilkThistle: ingMilkThistleImg,
-  ingNac: ingNacVialImg,
-  ingCurcumin: ingCurcuminExtractImg,
-  ingDandelion: ingDandelionExtractImg,
-  ingMakoi: ingMakoiExtractImg,
-  ingKalmegh: ingKalmeghExtractImg,
+  ingMilkThistle: resolveAssetSrc(ingMilkThistleImg),
+  ingNac: resolveAssetSrc(ingNacVialImg),
+  ingCurcumin: resolveAssetSrc(ingCurcuminExtractImg),
+  ingDandelion: resolveAssetSrc(ingDandelionExtractImg),
+  ingMakoi: resolveAssetSrc(ingMakoiExtractImg),
+  ingKalmegh: resolveAssetSrc(ingKalmeghExtractImg),
 };
 
 export const JOURNAL_COVER_PRESETS = [

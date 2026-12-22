@@ -180,12 +180,46 @@ CREATE TABLE IF NOT EXISTS orders (
   razorpay_payment_id VARCHAR(120) NULL UNIQUE,
   razorpay_signature VARCHAR(255) NULL,
   order_date_label VARCHAR(60) NULL,
+  deleted_at DATETIME NULL DEFAULT NULL,
+  deleted_by VARCHAR(160) NULL DEFAULT NULL,
+  utm_source VARCHAR(80) NULL DEFAULT NULL,
+  utm_medium VARCHAR(80) NULL DEFAULT NULL,
+  utm_campaign VARCHAR(160) NULL DEFAULT NULL,
+  utm_content VARCHAR(160) NULL DEFAULT NULL,
+  utm_term VARCHAR(160) NULL DEFAULT NULL,
+  fbclid VARCHAR(255) NULL DEFAULT NULL,
+  gclid VARCHAR(255) NULL DEFAULT NULL,
+  referrer VARCHAR(500) NULL DEFAULT NULL,
+  landing_page VARCHAR(500) NULL DEFAULT NULL,
+  session_id VARCHAR(64) NULL DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_orders_deleted_at (deleted_at),
+  INDEX idx_orders_utm_source (utm_source),
   INDEX idx_orders_status (fulfillment_status),
   INDEX idx_orders_payment (payment_status),
   INDEX idx_orders_created (created_at),
   CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS site_visits (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  session_id VARCHAR(64) NOT NULL,
+  utm_source VARCHAR(80) NOT NULL DEFAULT 'direct',
+  utm_medium VARCHAR(80) NULL DEFAULT NULL,
+  utm_campaign VARCHAR(160) NULL DEFAULT NULL,
+  utm_content VARCHAR(160) NULL DEFAULT NULL,
+  utm_term VARCHAR(160) NULL DEFAULT NULL,
+  fbclid VARCHAR(255) NULL DEFAULT NULL,
+  gclid VARCHAR(255) NULL DEFAULT NULL,
+  referrer VARCHAR(500) NULL DEFAULT NULL,
+  landing_page VARCHAR(500) NULL DEFAULT NULL,
+  device_type VARCHAR(24) NULL DEFAULT NULL,
+  user_agent VARCHAR(300) NULL DEFAULT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_site_visits_created_at (created_at),
+  INDEX idx_site_visits_source (utm_source),
+  INDEX idx_site_visits_session (session_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS order_items (
@@ -427,7 +461,7 @@ INSERT IGNORE INTO admin_roles (id, role_key, role_name, permissions_json) VALUE
 (1, 'super_admin', 'Executive Super Admin', JSON_ARRAY('products:*', 'orders:*', 'customers:*', 'marketing:*', 'cms:*', 'finance:*', 'delivery:*', 'analytics:*', 'system:*')),
 (2, 'operations_manager', 'Fulfillment & Operations Manager', JSON_ARRAY('orders:read', 'orders:write', 'delivery:*', 'products:read'));
 
--- Default demo admin: admin@tbdwellness.com / ClinicalVitality#2025 (bcrypt hash verified on login)
+-- Default admin user record (bcrypt password hash verified on login; configure password securely via Admin Users or reset script)
 INSERT IGNORE INTO admin_users (id, role_id, full_name, email, password_hash, is_active) VALUES
 (1, 1, 'Dr. Rhea Sen (Executive Admin)', 'admin@tbdwellness.com', '$2b$10$fH7uC6n2G4kS1d4h2K3qxe9R8mM8qZ9fJ0gV3yQ6rN2kL5xS7tU9W', 1);
 
@@ -802,5 +836,8 @@ INSERT IGNORE INTO store_settings (setting_key, setting_group, label, setting_va
 ('shipping_charge', 'Checkout', 'Shipping Charge (₹)', '99'),
 ('free_shipping_threshold', 'Checkout', 'Free Shipping Threshold (INR)', '1000'),
 ('cold_chain_sla', 'Delivery', 'Cold-Chain Dispatch SLA', 'Within 24 Hours'),
-('fssai_license', 'Compliance', 'FSSAI Marketing License', '12725057000248');
+('fssai_license', 'Compliance', 'FSSAI Marketing License', '12725057000248'),
+('meta_pixel_id', 'Tracking & Ads', 'Meta Pixel ID (Facebook / Instagram)', ''),
+('ga4_measurement_id', 'Tracking & Ads', 'Google Analytics 4 Measurement ID', ''),
+('tracking_enabled', 'Tracking & Ads', 'Enable Ad & Visitor Tracking', 'true');
 

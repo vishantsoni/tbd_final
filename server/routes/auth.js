@@ -1,7 +1,12 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import { query } from '../db.js';
-import { requireAdminAuth, signAdminToken } from '../middleware/auth.js';
+import {
+  clearAdminSessionCookie,
+  requireAdminAuth,
+  setAdminSessionCookie,
+  signAdminToken,
+} from '../middleware/auth.js';
 import { logActivity } from '../utils/logger.js';
 
 const router = express.Router();
@@ -10,6 +15,7 @@ router.post('/login', async (req, res) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
+    const remember = req.body?.remember !== false;
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
@@ -33,17 +39,10 @@ router.post('/login', async (req, res) => {
       return res.status(403).json({ error: 'Admin account is deactivated' });
     }
 
-    let valid = false;
-    if (admin.password_hash && admin.password_hash.startsWith('$2')) {
-      valid = await bcrypt.compare(password, admin.password_hash);
-    }
-
-    // Allow seeded default demo password and upgrade its bcrypt hash in MySQL
-    if (!valid && email === 'admin@tbdwellness.com' && password === 'ClinicalVitality#2025') {
-      valid = true;
-      const realHash = await bcrypt.hash(password, 10);
-      await query('UPDATE admin_users SET password_hash = ? WHERE id = ?', [realHash, admin.id]);
-    }
+    const valid =
+      admin.password_hash && admin.password_hash.startsWith('$2')
+        ? await bcrypt.compare(password, admin.password_hash)
+        : false;
 
     if (!valid) {
       return res.status(401).json({ error: 'Invalid admin credentials' });
@@ -52,6 +51,7 @@ router.post('/login', async (req, res) => {
     await query('UPDATE admin_users SET last_login_at = NOW() WHERE id = ?', [admin.id]);
 
     const token = signAdminToken(admin);
+    setAdminSessionCookie(res, token, remember);
 
     await logActivity({
       actorName: admin.full_name,
@@ -75,8 +75,13 @@ router.post('/login', async (req, res) => {
     });
   } catch (err) {
     console.error('[POST /api/auth/login]', err);
-    return res.status(500).json({ error: 'Authentication service failed', detail: err.message });
+    return res.status(500).json({ error: 'Authentication service failed' });
   }
+});
+
+router.post('/logout', (_req, res) => {
+  clearAdminSessionCookie(res);
+  return res.json({ loggedOut: true });
 });
 
 router.get('/me', requireAdminAuth, async (req, res) => {

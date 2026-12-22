@@ -21,6 +21,7 @@ export type AdminRoute =
   | 'orders-shipped'
   | 'orders-delivered'
   | 'orders-cancelled'
+  | 'orders-bin'
   | 'returns'
   // CUSTOMERS
   | 'customers'
@@ -42,6 +43,7 @@ export type AdminRoute =
   | 'couriers'
   | 'shipment-tracking'
   // ANALYTICS
+  | 'analytics-attribution'
   | 'analytics-sales'
   | 'analytics-products'
   | 'analytics-customers'
@@ -229,6 +231,14 @@ export interface OrderRecord {
   status: OrderStatus;
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  deletedAt?: string;
+  deletedBy?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  fbclid?: string;
+  referrer?: string;
+  landingPage?: string;
   items: Array<{
     name: string;
     qty: number;

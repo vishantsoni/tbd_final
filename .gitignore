@@ -1,21 +1,31 @@
 # Dependencies
 node_modules/
 
-# Environment variables (Security ke liye)
-.env
-.env.local
-.env.*.local
-server/.env
-
-# Build outputs
+# Build output
+.next/
 dist/
-build/
-.vercel/
+.vite/
+next-env.d.ts
+
+# Environment variables & secret files (never commit real secrets)
+.env
+.env.*
+server/.env
+server/.env.*
+!.env.example
+!server/.env.example
+rzp-key.csv
+
+# AI Studio temporary artifacts
+.aistudio/
 
 # Logs & OS files
-logs/
 *.log
 npm-debug.log*
 .DS_Store
 Thumbs.db
-*.zip
+
+# IDE / Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/

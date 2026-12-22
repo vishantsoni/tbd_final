@@ -1,29 +1,32 @@
+'use client';
+
 import React, { useEffect } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { StoreProvider, useStore } from './context/StoreContext';
+import { useStore } from './context/StoreContext';
 import { StoreHeader } from './components/StoreHeader';
 import { StoreFooter } from './components/StoreFooter';
 import { CartDrawer } from './components/CartDrawer';
-import { HomePage } from './pages/HomePage';
-import { ProductsPage } from './pages/ProductsPage';
-import { AboutPage } from './pages/AboutPage';
-import { JournalPage } from './pages/JournalPage';
-import { ReviewsPage } from './pages/ReviewsPage';
-import { CartPage } from './pages/CartPage';
-import { HepatoxAPage } from './pages/HepatoxAPage';
-import { AdminLoginPage } from './pages/admin/AdminLoginPage';
-import { AdminShell } from './pages/admin/AdminShell';
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminProductsPage } from './pages/admin/AdminProductsPage';
-import { AdminAddProductPage } from './pages/admin/AdminAddProductPage';
-import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
-import { AdminJournalBlogPage } from './pages/admin/AdminJournalBlogPage';
+import { HomePage } from './views/HomePage';
+import { ProductsPage } from './views/ProductsPage';
+import { AboutPage } from './views/AboutPage';
+import { JournalPage } from './views/JournalPage';
+import { ReviewsPage } from './views/ReviewsPage';
+import { CartPage } from './views/CartPage';
+import { HepatoxAPage } from './views/HepatoxAPage';
+import { AdminLoginPage } from './views/admin/AdminLoginPage';
+import { AdminShell } from './views/admin/AdminShell';
+import { AdminDashboardPage } from './views/admin/AdminDashboardPage';
+import { AdminProductsPage } from './views/admin/AdminProductsPage';
+import { AdminAddProductPage } from './views/admin/AdminAddProductPage';
+import { AdminOrdersPage } from './views/admin/AdminOrdersPage';
+import { AdminJournalBlogPage } from './views/admin/AdminJournalBlogPage';
+import { AdminAttributionReportView } from './views/admin/AdminAttributionReportView';
 import { applyPageSeo, getStoreRouteSeo } from './utils/seo';
 import {
   AdminCategoriesView,
   AdminInventoryView,
   AdminVariantsView,
-} from './pages/admin/AdminCatalogModules';
+} from './views/admin/AdminCatalogModules';
 import {
   AdminBannersView,
   AdminCampaignsView,
@@ -31,7 +34,7 @@ import {
   AdminCustomerGroupsView,
   AdminCustomersView,
   AdminReturnsView,
-} from './pages/admin/AdminSalesCustomersMarketing';
+} from './views/admin/AdminSalesCustomersMarketing';
 import {
   AdminCouriersView,
   AdminInvoicesView,
@@ -40,7 +43,7 @@ import {
   AdminShipmentTrackingView,
   AdminShippingMethodsView,
   AdminTransactionsView,
-} from './pages/admin/AdminFinanceDeliveryModules';
+} from './views/admin/AdminFinanceDeliveryModules';
 import {
   AdminActivityLogsView,
   AdminCustomerReportView,
@@ -50,7 +53,7 @@ import {
   AdminSalesReportView,
   AdminStoreSettingsView,
   AdminUsersView,
-} from './pages/admin/AdminAnalyticsSystemModules';
+} from './views/admin/AdminAnalyticsSystemModules';
 
 const AppRouter: React.FC = () => {
   const { mode, storeRoute, adminRoute, adminAuthenticated, heroStripMrp, toastMessage } = useStore();
@@ -110,6 +113,8 @@ const AppRouter: React.FC = () => {
         return <AdminOrdersPage presetStatus="Delivered" />;
       case 'orders-cancelled':
         return <AdminOrdersPage presetStatus="Cancelled" />;
+      case 'orders-bin':
+        return <AdminOrdersPage viewMode="bin" />;
       case 'returns':
         return <AdminReturnsView />;
 
@@ -152,6 +157,8 @@ const AppRouter: React.FC = () => {
         return <AdminShipmentTrackingView />;
 
       // ANALYTICS
+      case 'analytics-attribution':
+        return <AdminAttributionReportView />;
       case 'analytics-sales':
         return <AdminSalesReportView />;
       case 'analytics-products':
@@ -211,11 +218,7 @@ const AppRouter: React.FC = () => {
 };
 
 export const App: React.FC = () => {
-  return (
-    <StoreProvider>
-      <AppRouter />
-    </StoreProvider>
-  );
+  return <AppRouter />;
 };
 
 export default App;

@@ -482,5 +482,6 @@ export const FullPageInvoice: React.FC<FullPageInvoiceProps> = ({
     </div>
   );
 
+  if (typeof document === 'undefined') return null;
   return createPortal(content, document.body);
 };

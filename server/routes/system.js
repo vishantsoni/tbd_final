@@ -24,11 +24,16 @@ router.get('/admin-users', requireAdminAuth, async (_req, res) => {
 
 router.post('/admin-users', requireAdminAuth, async (req, res) => {
   try {
-    const { role_id = 2, full_name, email, password = 'ClinicalVitality#2025' } = req.body;
-    const hash = await bcrypt.hash(password, 10);
+    const { role_id = 2, full_name, email, password = '' } = req.body;
+    if (!full_name || !email || String(password).length < 8) {
+      return res.status(400).json({
+        error: 'Full name, email, and a password of at least 8 characters are required',
+      });
+    }
+    const hash = await bcrypt.hash(String(password), 10);
     const result = await query(
       'INSERT INTO admin_users (role_id, full_name, email, password_hash, is_active) VALUES (?, ?, ?, ?, 1)',
-      [Number(role_id), full_name, email, hash]
+      [Number(role_id), String(full_name).trim(), String(email).trim().toLowerCase(), hash]
     );
     await logActivity({
       ...getActor(req),
@@ -201,7 +206,10 @@ async function ensureHomepageStoreSettings() {
        ('shipping_charge', 'Checkout', 'Shipping Charge (₹)', '99'),
        ('free_shipping_threshold', 'Checkout', 'Free Shipping Above (₹)', '1000'),
        ('gst_included_in_price', 'Tax & GST', 'GST Included in Price', 'true'),
-       ('gst_rate_percent', 'Tax & GST', 'GST Rate (%)', '18')`
+       ('gst_rate_percent', 'Tax & GST', 'GST Rate (%)', '18'),
+       ('meta_pixel_id', 'Tracking & Ads', 'Meta Pixel ID (Facebook / Instagram)', ''),
+       ('ga4_measurement_id', 'Tracking & Ads', 'Google Analytics 4 Measurement ID', ''),
+       ('tracking_enabled', 'Tracking & Ads', 'Enable Ad & Visitor Tracking', 'true')`
   );
 }
 
@@ -217,7 +225,10 @@ router.get('/settings/public', async (_req, res) => {
          'shipping_charge',
          'free_shipping_threshold',
          'gst_included_in_price',
-         'gst_rate_percent'
+         'gst_rate_percent',
+         'meta_pixel_id',
+         'ga4_measurement_id',
+         'tracking_enabled'
        )`
     );
     const map = {};
@@ -229,6 +240,9 @@ router.get('/settings/public', async (_req, res) => {
     const parsedThreshold = Number(map.free_shipping_threshold);
     const parsedGstRate = Number(map.gst_rate_percent);
     const gstIncludedRaw = String(map.gst_included_in_price ?? 'true').trim().toLowerCase();
+    const trackingEnabledRaw = String(map.tracking_enabled ?? 'true').trim().toLowerCase();
+    const rawPixel = String(map.meta_pixel_id || '').trim();
+    const rawGa4 = String(map.ga4_measurement_id || '').trim().toUpperCase();
 
     res.json({
       heroStripMrp: Number.isFinite(parsedMrp) && parsedMrp > 0 ? parsedMrp : 270,
@@ -241,6 +255,9 @@ router.get('/settings/public', async (_req, res) => {
         Number.isFinite(parsedGstRate) && parsedGstRate >= 0 && parsedGstRate <= 100
           ? parsedGstRate
           : 18,
+      metaPixelId: /^\d{8,20}$/.test(rawPixel) ? rawPixel : '',
+      ga4MeasurementId: /^G-[A-Z0-9]{4,20}$/.test(rawGa4) ? rawGa4 : '',
+      trackingEnabled: trackingEnabledRaw !== 'false' && trackingEnabledRaw !== '0',
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -289,9 +306,22 @@ router.put('/settings', requireAdminAuth, async (req, res) => {
           return res.status(400).json({ error: 'GST rate must be between 0% and 100%' });
         }
         nextValue = String(Number(numeric.toFixed(2)));
-      } else if (key === 'gst_included_in_price') {
+      } else if (key === 'gst_included_in_price' || key === 'tracking_enabled') {
         const lowered = nextValue.toLowerCase();
         nextValue = lowered === 'false' || lowered === '0' ? 'false' : 'true';
+      } else if (key === 'meta_pixel_id') {
+        if (nextValue && !/^\d{8,20}$/.test(nextValue)) {
+          return res
+            .status(400)
+            .json({ error: 'Meta Pixel ID must contain only digits (8 to 20 digits)' });
+        }
+      } else if (key === 'ga4_measurement_id') {
+        nextValue = nextValue.toUpperCase();
+        if (nextValue && !/^G-[A-Z0-9]{4,20}$/.test(nextValue)) {
+          return res
+            .status(400)
+            .json({ error: 'GA4 Measurement ID must look like G-XXXXXXXXXX' });
+        }
       }
 
       await query(

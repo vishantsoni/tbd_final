@@ -215,16 +215,26 @@ export async function buildEnrichedOrderDetail(orderId) {
   };
 }
 
-router.get('/orders', async (req, res) => {
+router.get('/orders', requireAdminAuth, async (req, res) => {
   try {
     const status = req.query.status ? String(req.query.status) : null;
-    const orderRows =
-      status && VALID_STATUSES.includes(status)
-        ? await query(
-            'SELECT * FROM orders WHERE fulfillment_status = ? ORDER BY created_at DESC',
-            [status]
-          )
-        : await query('SELECT * FROM orders ORDER BY created_at DESC');
+    const binOnly = String(req.query.bin || '').toLowerCase() === 'true' || req.query.bin === '1';
+
+    let orderRows;
+    if (binOnly) {
+      orderRows = await query(
+        'SELECT * FROM orders WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, created_at DESC'
+      );
+    } else if (status && VALID_STATUSES.includes(status)) {
+      orderRows = await query(
+        'SELECT * FROM orders WHERE deleted_at IS NULL AND fulfillment_status = ? ORDER BY created_at DESC',
+        [status]
+      );
+    } else {
+      orderRows = await query(
+        'SELECT * FROM orders WHERE deleted_at IS NULL ORDER BY created_at DESC'
+      );
+    }
 
     const itemRows = await query('SELECT * FROM order_items ORDER BY id ASC');
     const itemsByOrder = new Map();
@@ -264,6 +274,14 @@ router.get('/orders', async (req, res) => {
       status: o.fulfillment_status,
       razorpayOrderId: o.razorpay_order_id || undefined,
       razorpayPaymentId: o.razorpay_payment_id || undefined,
+      deletedAt: o.deleted_at || undefined,
+      deletedBy: o.deleted_by || undefined,
+      utmSource: o.utm_source || undefined,
+      utmMedium: o.utm_medium || undefined,
+      utmCampaign: o.utm_campaign || undefined,
+      fbclid: o.fbclid || undefined,
+      referrer: o.referrer || undefined,
+      landingPage: o.landing_page || undefined,
       items: itemsByOrder.get(o.id) || [],
     }));
 
@@ -391,14 +409,75 @@ router.patch('/orders/:id/status', requireAdminAuth, async (req, res) => {
   }
 });
 
+// Soft-delete: Move order to Recycle Bin without destroying data
+router.post('/orders/:id/bin', requireAdminAuth, async (req, res) => {
+  try {
+    const orderId = decodeURIComponent(req.params.id);
+    const actor = getActor(req);
+    const rows = await query('SELECT id, deleted_at FROM orders WHERE id = ? LIMIT 1', [orderId]);
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    if (rows[0].deleted_at) {
+      return res.json({ binned: true, id: orderId, deletedAt: rows[0].deleted_at });
+    }
+    await query('UPDATE orders SET deleted_at = NOW(), deleted_by = ? WHERE id = ?', [
+      actor.actorEmail,
+      orderId,
+    ]);
+    await logActivity({
+      ...actor,
+      actionType: 'MOVE_TO_BIN',
+      entityType: 'order',
+      entityId: orderId,
+      details: `Moved order ${orderId} to Bin`,
+    });
+    res.json({ binned: true, id: orderId, deletedAt: new Date().toISOString(), deletedBy: actor.actorEmail });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Restore order from Recycle Bin back to active orders ledger
+router.post('/orders/:id/restore', requireAdminAuth, async (req, res) => {
+  try {
+    const orderId = decodeURIComponent(req.params.id);
+    const actor = getActor(req);
+    const rows = await query('SELECT id FROM orders WHERE id = ? LIMIT 1', [orderId]);
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    await query('UPDATE orders SET deleted_at = NULL, deleted_by = NULL WHERE id = ?', [orderId]);
+    await logActivity({
+      ...actor,
+      actionType: 'RESTORE',
+      entityType: 'order',
+      entityId: orderId,
+      details: `Restored order ${orderId} from Bin`,
+    });
+    res.json({ restored: true, id: orderId });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Permanent delete: ONLY permitted after order has been moved to the Bin
 router.delete('/orders/:id', requireAdminAuth, async (req, res) => {
   try {
     const orderId = decodeURIComponent(req.params.id);
     await withTransaction(async (txQuery) => {
-      const existing = await txQuery('SELECT id FROM orders WHERE id = ? LIMIT 1', [orderId]);
+      const existing = await txQuery(
+        'SELECT id, deleted_at FROM orders WHERE id = ? LIMIT 1 FOR UPDATE',
+        [orderId]
+      );
       if (!existing.length) {
         const err = new Error('Order not found');
         err.status = 404;
+        throw err;
+      }
+      if (!existing[0].deleted_at) {
+        const err = new Error('Move the order to Bin before permanently deleting it.');
+        err.status = 400;
         throw err;
       }
       await txQuery('DELETE FROM refunds WHERE order_id = ?', [orderId]);
@@ -411,10 +490,10 @@ router.delete('/orders/:id', requireAdminAuth, async (req, res) => {
     });
     await logActivity({
       ...getActor(req),
-      actionType: 'DELETE',
+      actionType: 'PERMANENT_DELETE',
       entityType: 'order',
       entityId: orderId,
-      details: `Deleted order ${orderId}`,
+      details: `Permanently deleted order ${orderId} from Bin`,
     });
     res.json({ deleted: true, id: orderId });
   } catch (err) {
